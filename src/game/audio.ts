@@ -262,6 +262,46 @@ class TempleAudioEngine {
       src.stop(now + 0.4);
     }
   }
+
+  public playSpeedUp(): void {
+    const ctx = this.getReadyContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // Subtle rising shimmer tone
+    const osc = ctx.createOscillator();
+    const og = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(260, now);
+    osc.frequency.exponentialRampToValueAtTime(640, now + 0.28);
+    og.gain.setValueAtTime(0.001, now);
+    og.gain.linearRampToValueAtTime(0.085, now + 0.06);
+    og.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+    osc.connect(og);
+    og.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.36);
+
+    // Rising wind whoosh
+    if (this.noiseBuffer) {
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.Q.value = 1.6;
+      filter.frequency.setValueAtTime(340, now);
+      filter.frequency.exponentialRampToValueAtTime(2400, now + 0.26);
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.001, now);
+      ng.gain.linearRampToValueAtTime(0.095, now + 0.08);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+      src.connect(filter);
+      filter.connect(ng);
+      ng.connect(ctx.destination);
+      src.start(now);
+      src.stop(now + 0.34);
+    }
+  }
 }
 
 export const templeAudio = new TempleAudioEngine();

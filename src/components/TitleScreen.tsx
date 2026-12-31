@@ -1,4 +1,3 @@
-import { useRef } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -8,7 +7,6 @@ import {
   Settings,
   Smartphone,
   Trophy,
-  Upload,
   Volume2,
   VolumeX,
   Zap,
@@ -24,8 +22,6 @@ interface TitleScreenProps {
   selectedCharacter: CharacterId;
   soundEnabled: boolean;
   modelStatus?: ModelLoadStatus;
-  customModelName?: string;
-  onUploadModel?: (id: CharacterId, file: File) => void;
   onSelectCharacter: (id: CharacterId) => void;
   onToggleSound: () => void;
   onOpenModal: (key: Exclude<MenuModalKey, null>) => void;
@@ -55,14 +51,11 @@ export function TitleScreen({
   selectedCharacter,
   soundEnabled,
   modelStatus = 'ready',
-  customModelName,
-  onUploadModel,
   onSelectCharacter,
   onToggleSound,
   onOpenModal,
   onPlay,
 }: TitleScreenProps) {
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const activeIndex = Math.max(
     0,
     CHARACTERS.findIndex((c) => c.id === selectedCharacter),
@@ -184,14 +177,12 @@ export function TitleScreen({
                 </div>
               )}
               {modelStatus === 'error' && (
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="pointer-events-auto inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface-container border-2 border-primary text-primary font-label font-bold text-sm hover:brightness-110 active:scale-95 transition-transform cursor-pointer shadow-xl"
+                <div
+                  className="inline-flex items-center px-4 py-2 rounded-full border border-outline-variant/80 text-xs font-label font-semibold text-on-surface-variant shadow-lg"
+                  style={{ backgroundColor: 'rgba(18, 26, 21, 0.88)' }}
                 >
-                  <Upload className="w-4 h-4" aria-hidden="true" />
-                  <span>Upload .glb Model</span>
-                </button>
+                  <span>Unable to load 3D model</span>
+                </div>
               )}
             </div>
 
@@ -228,37 +219,6 @@ export function TitleScreen({
                 {activeChar.perkLabel}
               </span>
             </div>
-
-            {/* Easy 1-click .glb uploader directly on Main Menu */}
-            {onUploadModel && (
-              <>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".glb,.gltf"
-                  className="hidden"
-                  aria-label={`Change 3D model for ${activeChar.name}`}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) {
-                      onUploadModel(activeChar.id, file);
-                    }
-                    e.target.value = '';
-                  }}
-                />
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="pointer-events-auto inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-outline-variant/80 hover:border-primary text-[11px] font-label font-semibold text-on-surface-variant hover:text-primary active:scale-95 transition-colors cursor-pointer shadow-sm"
-                  style={{ backgroundColor: 'rgba(18, 26, 21, 0.86)' }}
-                >
-                  <Upload className="w-3 h-3 text-primary" aria-hidden="true" />
-                  <span>
-                    {customModelName ? `Model: ${customModelName}` : 'Change 3D Model (.glb)'}
-                  </span>
-                </button>
-              </>
-            )}
           </div>
         </section>
 

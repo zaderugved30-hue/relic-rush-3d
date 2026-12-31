@@ -23,6 +23,20 @@ import {
   loadCharacterRig,
   ModelLoadStatus,
 } from './characterRig';
+import {
+  BASE_SPEED,
+  clampFrameDelta,
+  computeObstacleSpacingFactor,
+  computeSpeedStep,
+  computeTargetFov,
+  DASH_SPEED_MULT,
+  GRAVITY,
+  interpolateSpeedStep,
+  JUMP_VELOCITY,
+  LANE_SWITCH_DAMP,
+  SLIDE_DURATION,
+  SPEED_STEP_TRANSITION_SEC,
+} from './physics';
 import { deleteStoredModel, saveStoredModel } from './modelStore';
 
 type EngineMode = 'menu' | 'playing' | 'paused' | 'gameover';
@@ -96,14 +110,6 @@ const LANE_CENTERS = [-LANE_WIDTH, 0, LANE_WIDTH];
 const SEGMENT_LENGTH = 20;
 const SEGMENT_COUNT = 10;
 
-// Progressive time-based speed curve (units/sec)
-const BASE_SPEED = 18;
-const MAX_SPEED = 48;
-const SPEED_ACCEL_PER_SEC = 0.52; // smoothly reaches 1.5x (~27) at ~17s, 2.0x (~36) at ~35s, cap 48 at ~58s
-
-const GRAVITY = -44;
-const JUMP_VELOCITY = 16.4;
-const SLIDE_DURATION = 0.7;
 const RISK_ELEVATION = 1.65;
 const RISK_RAMP_START_Z = SEGMENT_LENGTH * 0.5;
 const RISK_RAMP_END_Z = 2.0;
@@ -195,8 +201,12 @@ export class RelicRushEngine {
   private currentRiskLane = 1;
   private highRiskActive = false;
   private announcedRiskToast = false;
-  private announcedSpeed15 = false;
-  private announcedSpeed20 = false;
+  private currentSpeedStep = 1;
+  private baseSpeedCurrent = BASE_SPEED;
+  private stepFromSpeed = BASE_SPEED;
+  private stepTransitionElapsed = SPEED_STEP_TRANSITION_SEC;
+  private dashMultCurrent = 1.0;
+  private lastObstacleWorldZ = -12;
 
   // Active power-ups
   private powerUpTimers: Record<PowerUpType, { remaining: number; duration: number }> = {
@@ -302,7 +312,7 @@ export class RelicRushEngine {
       this.cancelScheduledFrame();
     };
     this.contextRestoredHandler = () => {
-      this.lastTimestamp = performance.now();
+      this.lastTimestamp = 0;
       this.scheduleNextFrame();
     };
     this.renderer.domElement.addEventListener('webglcontextlost', this.contextLostHandler);
@@ -359,7 +369,7 @@ export class RelicRushEngine {
     this.resizeObserver = new ResizeObserver(() => this.handleResize());
     this.resizeObserver.observe(this.container);
 
-    this.lastTimestamp = performance.now();
+    this.lastTimestamp = 0;
     this.scheduleNextFrame();
   }
 
@@ -1263,9 +1273,9 @@ export class RelicRushEngine {
         this.acquireRelic(riskLane, RISK_ELEVATION + 1.05, segmentZ + z, true);
       }
 
-      // Higher obstacle density right on top of the elevated ledge (jump/slide challenges)
+      // Higher obstacle density right on top of the elevated ledge (spaced for comfortable reaction)
       const riskKinds: ObstacleKind[] = ['low_log', 'low_stone', 'vine_arch'];
-      const obsPositions = hasRamp ? [-3.5] : [3.2, -4.5];
+      const obsPositions = hasRamp ? [-4.2] : [4.8, -5.2];
       for (const localOz of obsPositions) {
         const kind = riskKinds[Math.floor(Math.random() * riskKinds.length)];
         this.acquireObstacle(kind, riskLane, segmentZ + localOz, true, RISK_ELEVATION);
@@ -1293,22 +1303,30 @@ export class RelicRushEngine {
     }
 
     // === STANDARD 3-LANE SEGMENT ===
-    const difficulty = Math.min(1, this.runElapsed / 55);
-    const obstacleCount = Math.random() < 0.34 + difficulty * 0.44 ? 2 : 1;
+    const spacingFactor = computeObstacleSpacingFactor(this.baseSpeedCurrent);
+    const difficulty = Math.min(1, (this.currentSpeedStep - 1) / 6);
+    const obstacleCount = Math.random() < 0.28 + difficulty * 0.44 ? 2 : 1;
     const usedLanes = new Set<number>();
     const allKinds: ObstacleKind[] = ['low_log', 'low_stone', 'vine_arch', 'broken_pillar', 'temple_gap'];
+    const minChunkGap = 9.5 * spacingFactor;
 
     for (let i = 0; i < obstacleCount; i++) {
       const available = lanes.filter((l) => !usedLanes.has(l));
       if (available.length <= 1 && i > 0) break;
       const lane = available[Math.floor(Math.random() * available.length)];
-      usedLanes.add(lane);
-
       const kind = allKinds[Math.floor(Math.random() * allKinds.length)];
-      const oz = segmentZ + (i === 0 ? -2.0 : 4.2 - Math.random() * 1.4);
+      const localOffset = i === 0 ? -6.2 : Math.min(7.8, 5.2 + (spacingFactor - 1) * 3.8 - Math.random() * 0.8);
+      const oz = segmentZ + localOffset;
+
+      // Ensure consecutive obstacles across segments stay physically dodgeable at higher speed tiers
+      if (i === 1 && Math.abs(oz - (segmentZ - 6.2)) < Math.min(13.2, minChunkGap)) continue;
+      if (i === 0 && Math.abs(oz - this.lastObstacleWorldZ) < minChunkGap * 0.65) continue;
+
+      usedLanes.add(lane);
       const spawned = this.acquireObstacle(kind, lane, oz, false, 0);
 
       if (spawned) {
+        this.lastObstacleWorldZ = oz;
         if ((kind === 'low_log' || kind === 'low_stone') && Math.random() < 0.72) {
           this.acquireRelic(lane, 2.38, oz, false);
           this.acquireRelic(lane, 1.55, oz + 2.4, false);
@@ -1585,14 +1603,18 @@ export class RelicRushEngine {
     this.slideTimer = 0;
     this.invulnTimer = 0;
     this.speed = BASE_SPEED;
+    this.currentSpeedStep = 1;
+    this.baseSpeedCurrent = BASE_SPEED;
+    this.stepFromSpeed = BASE_SPEED;
+    this.stepTransitionElapsed = SPEED_STEP_TRANSITION_SEC;
+    this.dashMultCurrent = 1.0;
+    this.lastObstacleWorldZ = 0;
     this.topSpeedMult = 1.0;
     this.distance = 0;
     this.score = 0;
     this.relicsCollected = 0;
     this.highRiskRelics = 0;
     this.shakeIntensity = 0;
-    this.announcedSpeed15 = false;
-    this.announcedSpeed20 = false;
     this.toast = null;
 
     (['magnet', 'shield', 'dash', 'double'] as PowerUpType[]).forEach((t) => {
@@ -1619,7 +1641,7 @@ export class RelicRushEngine {
   public resume(): void {
     if (this.mode === 'paused') {
       this.mode = 'playing';
-      this.lastTimestamp = performance.now();
+      this.lastTimestamp = 0;
     }
   }
 
@@ -1931,29 +1953,42 @@ export class RelicRushEngine {
       return;
     }
 
-    // Active gameplay progression (continuous time-based speed ramp 18 -> 48)
+    // Discrete 7-step speed tiers (every 12s, Step 7 at 75s+); timer stays frozen when paused
     this.runElapsed += dt;
     const dashActive = this.powerUpTimers.dash.remaining > 0;
     const doubleActive = this.powerUpTimers.double.remaining > 0;
     const magnetActive = this.powerUpTimers.magnet.remaining > 0;
     const shieldActive = this.powerUpTimers.shield.remaining > 0;
 
-    const timeBaseSpeed = Math.min(MAX_SPEED, BASE_SPEED + this.runElapsed * SPEED_ACCEL_PER_SEC);
-    // Temple Dash grants a thrilling 1.8x burst speed!
-    const desiredSpeed = dashActive ? Math.min(MAX_SPEED + 22, timeBaseSpeed * 1.8) : timeBaseSpeed;
-    this.speed = THREE.MathUtils.damp(this.speed, desiredSpeed, 4.8, dt);
+    const tier = computeSpeedStep(this.runElapsed);
+    if (tier.step > this.currentSpeedStep) {
+      this.stepFromSpeed = this.baseSpeedCurrent;
+      this.stepTransitionElapsed = 0;
+      this.currentSpeedStep = tier.step;
+      templeAudio.playSpeedUp();
+      this.showToast(`SPEED UP! ${tier.hudMult.toFixed(1)}x`, 'gold', 1.4);
+    }
+
+    this.stepTransitionElapsed = Math.min(SPEED_STEP_TRANSITION_SEC, this.stepTransitionElapsed + dt);
+    this.baseSpeedCurrent = interpolateSpeedStep(
+      this.stepFromSpeed,
+      tier.targetSpeed,
+      this.stepTransitionElapsed,
+    );
+
+    // Temple Dash multiplies current speed by 1.45x
+    this.dashMultCurrent = THREE.MathUtils.damp(
+      this.dashMultCurrent,
+      dashActive ? DASH_SPEED_MULT : 1.0,
+      7.5,
+      dt,
+    );
+    this.speed = this.baseSpeedCurrent * this.dashMultCurrent;
     const speedMult = this.speed / BASE_SPEED;
     if (speedMult > this.topSpeedMult) this.topSpeedMult = speedMult;
 
-    if (!this.announcedSpeed15 && speedMult >= 1.5) {
-      this.announcedSpeed15 = true;
-      this.showToast('SPEED SURGE — 1.5X', 'gold', 2.0);
-    } else if (!this.announcedSpeed20 && speedMult >= 2.0) {
-      this.announcedSpeed20 = true;
-      this.showToast('HYPER SPEED — 2.0X', 'emerald', 2.2);
-    }
-
     const dz = this.speed * dt;
+    this.lastObstacleWorldZ += dz;
     this.distance += dz * 0.55;
     const scoreMult =
       (doubleActive ? 2 : 1) * (this.highRiskActive ? 3 : 1) * CHARACTER_MAP[this.characterId].speedBonus;
@@ -1971,10 +2006,10 @@ export class RelicRushEngine {
       if (this.toast.ttl <= 0) this.toast = null;
     }
 
-    // Smooth lane switching with character banking/tilt
+    // Snappy lane switching (~0.14s settle) with character banking/tilt
     const targetX = LANE_CENTERS[this.playerLane];
     const prevX = this.playerX;
-    this.playerX = THREE.MathUtils.damp(this.playerX, targetX, 16, dt);
+    this.playerX = THREE.MathUtils.damp(this.playerX, targetX, LANE_SWITCH_DAMP, dt);
     const vx = (this.playerX - prevX) / Math.max(dt, 0.001);
 
     // Determine ground height directly beneath the player (elevated Risk Bridge vs lower Safe Path)
@@ -2045,7 +2080,7 @@ export class RelicRushEngine {
     }
 
     // Dynamic articulated character kinematics (run / jump / slide / bank / cloth physics)
-    this.runCycle += dt * (10.5 + speedMult * 5.6);
+    this.runCycle += dt * (6.8 + speedMult * 3.8);
     this.rig.root.position.set(this.playerX, this.playerY, 0);
 
     const animMode = isSliding ? 'slide' : !this.isGrounded ? 'jump' : 'run';
@@ -2077,19 +2112,17 @@ export class RelicRushEngine {
     this.playerShadow.scale.set(shadowScale, shadowScale, 1);
     (this.playerShadow.material as THREE.MeshBasicMaterial).opacity = Math.max(0.18, 0.65 - heightAboveGround * 0.12);
 
-    // Speed-line particles activate clearly at 1.5x and intensify at 2.0x+
-    const showLines = dashActive || speedMult >= 1.5;
+    // Speed-line / wind particles activate from Step 3 onward and intensify up to Step 7
+    const showLines = dashActive || this.currentSpeedStep >= 3;
     this.speedLines.visible = showLines;
     if (showLines) {
       const mat = this.speedLines.material as THREE.MeshBasicMaterial;
-      mat.opacity = dashActive
-        ? 0.6
-        : speedMult >= 2.0
-        ? 0.48
-        : THREE.MathUtils.clamp((speedMult - 1.5) * 0.5 + 0.18, 0.18, 0.45);
+      const stepIntensity = Math.max(0, (this.currentSpeedStep - 2) / 5); // 0.2 at Step 3 -> 1.0 at Step 7
+      mat.opacity = dashActive ? 0.62 : 0.16 + stepIntensity * 0.42;
+      const streakMult = dashActive ? 2.4 : 1.45 + stepIntensity * 1.1;
       for (let i = 0; i < this.speedLineData.length; i++) {
         const d = this.speedLineData[i];
-        d.z += dz * d.speed * 1.95;
+        d.z += dz * d.speed * streakMult;
         if (d.z > 14) d.z = -68 - Math.random() * 14;
         this._dummy.position.set(d.x, d.y, d.z);
         this._dummy.updateMatrix();
@@ -2265,19 +2298,10 @@ export class RelicRushEngine {
 
     this.updateParticles(dt);
 
-    // Dynamic chase camera widening FOV at 1.5x and 2.0x speed thresholds
+    // Dynamic chase camera widening FOV per step (60 at Step 1 -> 72 at Step 7)
     this.shakeIntensity = THREE.MathUtils.damp(this.shakeIntensity, 0, 9, dt);
-    let desiredFov = 62;
-    if (dashActive) {
-      desiredFov = 76;
-    } else if (speedMult >= 2.0) {
-      desiredFov = Math.min(73, 69 + (speedMult - 2.0) * 6);
-    } else if (speedMult >= 1.5) {
-      desiredFov = 65 + (speedMult - 1.5) * 8;
-    } else {
-      desiredFov = 62 + (speedMult - 1.0) * 6;
-    }
-    this.camera.fov = THREE.MathUtils.damp(this.camera.fov, desiredFov, 6, dt);
+    const desiredFov = computeTargetFov(this.currentSpeedStep, dashActive);
+    this.camera.fov = THREE.MathUtils.damp(this.camera.fov, desiredFov, 5.5, dt);
     this.camera.updateProjectionMatrix();
 
     const headBobY = this.isGrounded && !isSliding ? Math.abs(Math.sin(this.runCycle)) * 0.08 : 0;
@@ -2314,14 +2338,16 @@ export class RelicRushEngine {
     }
   }
 
-  private tick = (): void => {
+  private tick = (timestamp?: number): void => {
     if (this.isDisposed) return;
-    const now = performance.now();
-    const rawDt = (now - this.lastTimestamp) / 1000;
+    const now = typeof timestamp === 'number' ? timestamp : performance.now();
+    const rawDt = this.lastTimestamp > 0 ? (now - this.lastTimestamp) / 1000 : 1 / 60;
     this.lastTimestamp = now;
-    const dt = Math.min(Math.max(rawDt, 0.001), 0.05);
+    const dt = clampFrameDelta(rawDt);
 
-    this.updateWorld(dt);
+    if (dt > 0) {
+      this.updateWorld(dt);
+    }
     this.renderer.render(this.scene, this.camera);
     this.scheduleNextFrame();
   };

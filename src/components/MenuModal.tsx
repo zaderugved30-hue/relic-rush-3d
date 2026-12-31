@@ -1,20 +1,11 @@
-import { useEffect, useRef } from 'react';
-import { Keyboard, Magnet, RotateCcw, Shield, Smartphone, Upload, X, Zap } from 'lucide-react';
-import { CHARACTERS, CharacterId, GameSettings, GraphicsQuality, KeybindPreset } from '../game/types';
+import { useEffect } from 'react';
+import { Keyboard, Magnet, Shield, Smartphone, X, Zap } from 'lucide-react';
+import { GameSettings, GraphicsQuality, KeybindPreset } from '../game/types';
 import { MenuModalKey } from './TitleScreen';
-
-export interface CustomModelInfo {
-  fileName: string;
-  status: 'loading' | 'loaded' | 'error';
-  error?: string;
-}
 
 interface MenuModalProps {
   activeModal: Exclude<MenuModalKey, null>;
   settings: GameSettings;
-  customModels?: Partial<Record<CharacterId, CustomModelInfo>>;
-  onUploadModel?: (id: CharacterId, file: File) => void;
-  onClearModel?: (id: CharacterId) => void;
   onUpdateSettings: (patch: Partial<GameSettings>) => void;
   onClose: () => void;
 }
@@ -28,14 +19,9 @@ const MODAL_TITLES: Record<Exclude<MenuModalKey, null>, string> = {
 export function MenuModal({
   activeModal,
   settings,
-  customModels,
-  onUploadModel,
-  onClearModel,
   onUpdateSettings,
   onClose,
 }: MenuModalProps) {
-  const fileInputRefs = useRef<Partial<Record<CharacterId, HTMLInputElement | null>>>({});
-
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -205,99 +191,6 @@ export function MenuModal({
                 {settings.hapticsEnabled ? 'ENABLED' : 'OFF'}
               </span>
             </button>
-
-            <section className="mt-1 bg-surface-container-low border border-outline-variant rounded-xl p-3.5 flex flex-col gap-3">
-              <div className="flex flex-col gap-0.5">
-                <h3 className="font-label font-bold text-sm text-on-surface">
-                  Custom 3D Models (.glb)
-                </h3>
-                <p className="font-body text-xs text-on-surface-variant leading-snug">
-                  Load rigged glTF/GLB characters with Idle, Run, Jump, Slide, or Fall clips.
-                </p>
-              </div>
-
-              <div className="flex flex-col gap-2">
-                {CHARACTERS.map((char) => {
-                  const info = customModels?.[char.id];
-                  const isLoaded = info?.status === 'loaded';
-                  const isError = info?.status === 'error';
-                  const isLoading = info?.status === 'loading';
-                  return (
-                    <div
-                      key={char.id}
-                      className="flex items-center justify-between gap-2.5 bg-surface-container border border-outline-variant/80 rounded-lg px-3 py-2"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="font-label font-bold text-xs tracking-[0.06em] text-on-surface">
-                            {char.name}
-                          </span>
-                          <span className="font-body text-[11px] text-on-surface-variant truncate">
-                            {char.role}
-                          </span>
-                        </div>
-                        <p
-                          className={`font-mono text-[11px] truncate ${
-                            isError
-                              ? 'text-error'
-                              : isLoaded
-                              ? 'text-secondary'
-                              : 'text-on-surface-variant'
-                          }`}
-                        >
-                          {isLoading
-                            ? 'Loading model...'
-                            : isError
-                            ? info?.error || 'Invalid GLB file'
-                            : isLoaded
-                            ? info.fileName
-                            : 'Default Rig'}
-                        </p>
-                      </div>
-
-                      <input
-                        ref={(el) => {
-                          fileInputRefs.current[char.id] = el;
-                        }}
-                        type="file"
-                        accept=".glb,.gltf"
-                        className="hidden"
-                        aria-label={`Upload custom GLB model for ${char.name}`}
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file && onUploadModel) {
-                            onUploadModel(char.id, file);
-                          }
-                          e.target.value = '';
-                        }}
-                      />
-
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {info && (
-                          <button
-                            type="button"
-                            onClick={() => onClearModel?.(char.id)}
-                            aria-label={`Reset ${char.name} model`}
-                            title="Reset to default rig"
-                            className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-surface-container-high border border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-primary cursor-pointer transition-colors"
-                          >
-                            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => fileInputRefs.current[char.id]?.click()}
-                          className="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg bg-surface-container-high border border-outline-variant hover:border-primary text-xs font-label font-semibold text-on-surface cursor-pointer transition-colors whitespace-nowrap"
-                        >
-                          <Upload className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
-                          <span>{isLoaded ? 'Replace' : 'Upload'}</span>
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
           </div>
         )}
       </article>

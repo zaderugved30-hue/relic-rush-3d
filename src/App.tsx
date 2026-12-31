@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GameHUD } from './components/GameHUD';
 import { GameOverModal } from './components/GameOverModal';
-import { CustomModelInfo, MenuModal } from './components/MenuModal';
+import { MenuModal } from './components/MenuModal';
 import { MenuModalKey, TitleScreen } from './components/TitleScreen';
 import { templeAudio } from './game/audio';
 import { ModelLoadStatus } from './game/characterRig';
-import { listStoredModelNames } from './game/modelStore';
 import { RelicRushEngine } from './game/runnerEngine';
 import { loadSaveData, updateSettingsSave, writeSaveData } from './game/storage';
 import {
@@ -34,7 +33,6 @@ export default function App() {
   const [activeModal, setActiveModal] = useState<MenuModalKey>(null);
   const [hud, setHud] = useState<HudSnapshot>(INITIAL_HUD);
   const [lastSummary, setLastSummary] = useState<RunSummary | null>(null);
-  const [customModels, setCustomModels] = useState<Partial<Record<CharacterId, CustomModelInfo>>>({});
   const [modelStatuses, setModelStatuses] = useState<Partial<Record<CharacterId, ModelLoadStatus>>>({
     kael: 'loading',
     zara: 'loading',
@@ -78,14 +76,8 @@ export default function App() {
             return next;
           });
         },
-        onModelStatusChange: (charId, status, sourceLabel) => {
+        onModelStatusChange: (charId, status) => {
           setModelStatuses((prev) => ({ ...prev, [charId]: status }));
-          if (status === 'ready' && sourceLabel && sourceLabel !== 'Default Rig' && !sourceLabel.endsWith(`${charId}.glb`)) {
-            setCustomModels((prev) => ({
-              ...prev,
-              [charId]: { fileName: sourceLabel, status: 'loaded' },
-            }));
-          }
         },
       },
       saveRef.current.selectedCharacter,
@@ -95,21 +87,6 @@ export default function App() {
     engine.setGraphicsQuality(saveRef.current.settings.graphicsQuality);
     engine.setHapticsEnabled(saveRef.current.settings.hapticsEnabled);
     engineRef.current = engine;
-
-    // Hydrate saved custom model filenames from IndexedDB
-    void listStoredModelNames().then((names) => {
-      const entries = Object.entries(names) as Array<[CharacterId, string]>;
-      if (entries.length === 0) return;
-      setCustomModels((prev) => {
-        const next = { ...prev };
-        for (const [id, fileName] of entries) {
-          if (!next[id]) {
-            next[id] = { fileName, status: 'loaded' };
-          }
-        }
-        return next;
-      });
-    });
 
     return () => {
       engine.dispose();
@@ -183,51 +160,6 @@ export default function App() {
       engineRef.current?.setHapticsEnabled(patch.hapticsEnabled);
     }
     setSave((prev) => updateSettingsSave(prev, patch));
-  }, []);
-
-  const handleUploadModel = useCallback(async (id: CharacterId, file: File) => {
-    templeAudio.unlock();
-    templeAudio.playClick();
-
-    setCustomModels((prev) => ({
-      ...prev,
-      [id]: { fileName: file.name, status: 'loading' },
-    }));
-
-    const engine = engineRef.current;
-    if (!engine) return;
-
-    try {
-      const buffer = await file.arrayBuffer();
-      const ok = await engine.loadCustomCharacterModel(id, file.name, buffer);
-      if (ok) {
-        setCustomModels((prev) => ({
-          ...prev,
-          [id]: { fileName: file.name, status: 'loaded' },
-        }));
-      } else {
-        setCustomModels((prev) => ({
-          ...prev,
-          [id]: { fileName: file.name, status: 'error', error: 'Could not load GLB' },
-        }));
-      }
-    } catch {
-      setCustomModels((prev) => ({
-        ...prev,
-        [id]: { fileName: file.name, status: 'error', error: 'Could not read file' },
-      }));
-    }
-  }, []);
-
-  const handleClearModel = useCallback(async (id: CharacterId) => {
-    templeAudio.unlock();
-    templeAudio.playClick();
-    setCustomModels((prev) => {
-      const next = { ...prev };
-      delete next[id];
-      return next;
-    });
-    await engineRef.current?.clearCustomCharacterModel(id);
   }, []);
 
   // Keyboard controls (Arrow keys + WASD movement; Space / Esc / P pause)
@@ -343,12 +275,6 @@ export default function App() {
             selectedCharacter={save.selectedCharacter}
             soundEnabled={save.settings.soundEnabled}
             modelStatus={modelStatuses[save.selectedCharacter] ?? 'loading'}
-            customModelName={
-              customModels[save.selectedCharacter]?.status === 'loaded'
-                ? customModels[save.selectedCharacter]?.fileName
-                : undefined
-            }
-            onUploadModel={handleUploadModel}
             onSelectCharacter={handleSelectCharacter}
             onToggleSound={handleToggleSound}
             onOpenModal={(key) => {
@@ -391,9 +317,6 @@ export default function App() {
         <MenuModal
           activeModal={activeModal}
           settings={save.settings}
-          customModels={customModels}
-          onUploadModel={handleUploadModel}
-          onClearModel={handleClearModel}
           onUpdateSettings={handleUpdateSettings}
           onClose={() => {
             templeAudio.playClick();

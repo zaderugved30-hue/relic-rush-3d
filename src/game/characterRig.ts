@@ -4,6 +4,7 @@ import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { CharacterId } from './types';
 import { loadStoredModel } from './modelStore';
 import { ProceduralTextureSet } from './textures';
+import { computeRunAnimTimeScale } from './physics';
 
 export type AnimationPoseMode = 'menu' | 'run' | 'jump' | 'slide' | 'crash';
 export type GlbAnimSlot = 'idle' | 'run' | 'jump' | 'slide' | 'fall';
@@ -875,13 +876,13 @@ export function applyCharacterAnimation(
       rig.activeSlot = desiredSlot;
     }
 
-    // Smoothly scale animation speed with runner speed
+    // Smoothly scale animation speed with runner speed (0.9 at start -> 1.55 at max speed)
     if (desiredSlot === 'run') {
-      rig.mixer.timeScale = Math.max(0.85, Math.min(2.2, 1.05 * input.speedMult));
+      rig.mixer.timeScale = computeRunAnimTimeScale(input.speedMult);
     } else if (desiredSlot === 'idle') {
       rig.mixer.timeScale = 1.0;
     } else {
-      rig.mixer.timeScale = Math.max(1.0, input.speedMult * 0.85);
+      rig.mixer.timeScale = Math.max(0.9, Math.min(1.55, computeRunAnimTimeScale(input.speedMult)));
     }
 
     rig.mixer.update(dt);
