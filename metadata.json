@@ -1,0 +1,6 @@
+{
+  "name": "Relic Rush",
+  "description": "An endless 3D jungle temple runner. Dodge ancient traps, trigger high-risk 3x relic paths, unleash superpowers, and run with Kael, Zara, or Bram.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

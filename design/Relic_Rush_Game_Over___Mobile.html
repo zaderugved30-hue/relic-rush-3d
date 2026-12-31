@@ -1,0 +1,241 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Relic Rush Game Over — Mobile</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="6df84f4a2fa86815===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#F5B82E',
+        'on-primary': '#1A1200',
+        'primary-container': '#412D00',
+        'on-primary-container': '#FFDEA5',
+        'secondary': '#10B981',
+        'on-secondary': '#002113',
+        'secondary-container': '#003824',
+        'on-secondary-container': '#6FFBBE',
+        'tertiary': '#2CB8E6',
+        'on-tertiary': '#001F2A',
+        'surface': '#0B1310',
+        'on-surface': '#EAF3ED',
+        'surface-container-lowest': '#070D0B',
+        'surface-container-low': '#101B16',
+        'surface-container': '#16241E',
+        'surface-container-high': '#1E3028',
+        'surface-container-highest': '#273C33',
+        'on-surface-variant': '#A4ADA8',
+        'outline': '#58605C',
+        'outline-variant': '#2A322F',
+        'error': '#FF5449',
+        'on-error': '#410002',
+        'error-container': '#93000A',
+        'on-error-container': '#FFDAD6',
+        'obsidian-slate': '#0B1310',
+        'mossy-stone': '#16241E',
+        'ancient-gold': '#F5B82E',
+        'emerald-spirit': '#10B981',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Cinzel"', 'sans-serif'],
+        'headline': ['"Cinzel"', 'sans-serif'],
+        'title': ['"Recursive"', 'sans-serif'],
+        'body': ['"Recursive"', 'sans-serif'],
+        'label': ['"Recursive"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '52px', letterSpacing: '1.5px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '1px', fontWeight: '800' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '0.75px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'podium-switch': '220ms',
+        'modal-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'podium-switch': '0ms',
+        'modal-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'podium-switch': 'cubic-bezier(0.2, 0, 0, 1)',
+        'modal-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Recursive:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .play-bevel {
+      box-shadow: inset 0 1px 0 rgba(255, 239, 214, 0.55), 0 10px 26px rgba(245, 184, 46, 0.28);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="relative min-h-screen w-full overflow-hidden flex items-center justify-center p-gutter-lg bg-surface">
+    <!-- Blurred Gameplay Background -->
+    <div class="absolute inset-0 z-0 pointer-events-none overflow-hidden">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrDQL44NtNKwJwzYm4PFQU59BJ1qHH-DNwQ3u3si5PFwNZxVSn0EXnM59kXiZCA7jHS3tJue10_-FL6gLRYBnFBPmySNvqEUvYrPmelFS1NwpE8y0fe9awbW1EebjW-r9aQRGHej9vXd4Gyv62RAlg1wTi8-4vfZpCMUJk9fFVyg17SzlNLwqDTqbrroi3bWaR6sOfk7H60cF0uI2JBhhzj1n7Ra3ddWUh_go7pY0cl7i8Xa7RgGMmL3LfVAWq1yr5s" alt="Blurred gameplay view of ancient jungle temple path" class="w-full h-full object-cover object-center blur-sm scale-105 opacity-75" data-stitch-original-src="45eb26f943708c08===../../images/gameplay_runner_mobile.jpg">
+      <div class="absolute inset-0 bg-surface/65"></div>
+    </div>
+
+    <!-- Translucent Frosted-Stone Game Over Modal -->
+    <main class="relative z-10 w-full max-w-sm">
+      <article role="dialog" aria-modal="true" aria-labelledby="gameOverTitle" class="w-full bg-surface-container/85 backdrop-blur-md border border-outline-variant rounded-xl p-gutter-xl shadow-2xl flex flex-col gap-gutter-lg">
+        <!-- Header: Cracked-Stone Emblem + RUN ENDED + NEW BEST! Gold Ribbon -->
+        <header class="flex flex-col items-center text-center gap-gutter-sm">
+          <div class="flex items-center justify-center w-12 h-12 rounded-lg bg-surface-container-low/90 border border-outline-variant shadow-inner">
+            <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+              <path d="M14 2L24 8V20L14 26L4 20V8L14 2Z" stroke="#A4ADA8" stroke-width="1.75" stroke-linejoin="round"></path>
+              <path d="M14 2L11.5 10.5L16.5 14L12.5 21L14 26" stroke="#F5B82E" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </div>
+
+          <h1 id="gameOverTitle" data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface tracking-widest">RUN ENDED</h1>
+
+          <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-primary-container text-on-primary-container border border-primary/60 shadow-md shadow-primary/20">
+            <span class="material-symbols-outlined" style="font-size: 16px; font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">military_tech</span>
+            <span class="font-label text-label-sm tracking-wider" data-design-text-token="label-sm">NEW BEST!</span>
+          </span>
+        </header>
+
+        <!-- Stat Grid (2x2 Dark-Stone Tiles) -->
+        <section aria-label="Run Statistics" class="grid grid-cols-2 gap-gutter-sm items-stretch">
+          <!-- Final Score -->
+          <div class="bg-surface-container-low/90 border border-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">FINAL SCORE</span>
+            <span class="font-label text-headline-md tabular-nums text-primary" data-design-text-token="headline-md">154,280</span>
+          </div>
+
+          <!-- Distance Run -->
+          <div class="bg-surface-container-low/90 border border-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">DISTANCE</span>
+            <span class="font-label text-headline-md tabular-nums text-on-surface" data-design-text-token="headline-md">2,840m</span>
+          </div>
+
+          <!-- Gold Relics Collected -->
+          <div class="bg-surface-container-low/90 border border-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">GOLD RELICS</span>
+            <div class="flex items-center gap-gutter-xs">
+              <span class="material-symbols-outlined text-primary" style="font-size: 18px; font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">monetization_on</span>
+              <span class="font-label text-headline-md tabular-nums text-primary" data-design-text-token="headline-md">486</span>
+            </div>
+          </div>
+
+          <!-- Top Speed Reached -->
+          <div class="bg-surface-container-low/90 border border-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">TOP SPEED</span>
+            <div class="flex items-center gap-gutter-xs">
+              <span class="material-symbols-outlined text-secondary" style="font-size: 18px; font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">local_fire_department</span>
+              <span class="font-label text-headline-md tabular-nums text-on-surface" data-design-text-token="headline-md">2.4x</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Risk & Reward Bonus Line -->
+        <div class="flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded-md bg-secondary-container/80 border border-secondary/40">
+          <div class="flex items-center gap-gutter-xs">
+            <span class="material-symbols-outlined text-on-secondary-container" style="font-size: 16px; font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">bolt</span>
+            <span class="font-label text-label-sm text-on-secondary-container" data-design-text-token="label-sm">High-Risk Path Bonus</span>
+          </div>
+          <span class="font-label text-label-sm tabular-nums text-on-secondary-container whitespace-nowrap" data-design-text-token="label-sm">+145 Relics</span>
+        </div>
+
+        <!-- Character Quick-Switch Row -->
+        <section aria-label="Switch Explorer" class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-on-surface-variant tracking-wider" data-design-text-token="label-sm">EXPLORER</span>
+          <div class="grid grid-cols-3 gap-gutter-sm">
+            <button type="button" data-char="kael" class="quick-char flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-surface-container-low border-2 border-primary ring-2 ring-primary/25 cursor-pointer transition-transform duration-state-change ease-state-change">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAEOwKl6yX88va4olFFQFy6KrI1-CWu5eb1PGpMblcgSyGpyeaXd8d7V_HF98g6Ag5G2zbPxdLvb2lAJT-jeyT_hNDnu8XiHXXJiFDZDoNhI1_xoLwhGwTaeRM1uinifTjksk4hLG6ZYVHD_ZMbzi5hyHcu1nk8akaFg5Mwm6we9LLoamtH_s538ImKxA_Z9gf-kBHpGxS63Ur9gNwcTJX1_wFC5WyKLz5sdIRbRW0DZ-yWO_dlAREyTjY" alt="Kael" class="w-7 h-7 rounded-full object-cover object-top border border-primary/60 shrink-0" data-stitch-original-src="0d4810a14ee83b64===../../images/char_kael_podium.jpg">
+              <span class="font-headline text-label-sm text-primary tracking-wider" data-design-text-token="label-sm">KAEL</span>
+            </button>
+
+            <button type="button" data-char="zara" class="quick-char flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-surface-container-low border border-outline-variant hover:border-outline cursor-pointer transition-transform duration-state-change ease-state-change">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrD-TZTEjdnsfgmLm16CKAUxAAotO-yhPXGZgGcu_HmMYpQ_HME8IPWpf9zePJtZydSFjNLriuW_4X5S2oVwIeIQwT1Ior8g-EolbZ8rJwqOGpv8w4xzGUSyDJ2FsERAlfDRWMVJY6DNiEXZtkAss3mTllxD-wsIVV9KEADt2A2wCK3ajY11VeeEYx6v2yHa4wDcjv_kT7vmVAVhDeASvdF1iJlI1aJSalR28SbpDLBJk9r4WJFlWZPUSYE" alt="Zara" class="w-7 h-7 rounded-full object-cover object-top border border-outline-variant shrink-0" data-stitch-original-src="a770ba4ba49df19a===../../images/char_zara_podium.jpg">
+              <span class="font-headline text-label-sm text-on-surface tracking-wider" data-design-text-token="label-sm">ZARA</span>
+            </button>
+
+            <button type="button" data-char="bram" class="quick-char flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-surface-container-low border border-outline-variant hover:border-outline cursor-pointer transition-transform duration-state-change ease-state-change">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCUAnZHz8EHFEewsNnGeTPVwUlN-2LJiq7-2Wmte7_9KlpQL8UhzV0G9KWvgTYov6zCn5kCMLB3Itauj3uki7NpBt0nQDYBAeJL_wOMG7J58Sit0hC9ZKt3hjUpqcgFTqJrJG2dCXS9h368FVEqGfpA6gA_giXfxbaKuQTbbjfZjmfe16YzUGnermnzC_pX0o-MCfZvDJ_pkV5mOuwFyzfM8DrhsYFAE2_-bQwcQXWHEQ9yzfk7c8nndg" alt="Bram" class="w-7 h-7 rounded-full object-cover object-top border border-outline-variant shrink-0" data-stitch-original-src="ea48a6f732ab0b43===../../images/char_bram_podium.jpg">
+              <span class="font-headline text-label-sm text-on-surface tracking-wider" data-design-text-token="label-sm">BRAM</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Action Buttons -->
+        <footer class="flex flex-col gap-gutter-sm pt-gutter-xs">
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full py-gutter-md px-gutter-xl rounded-lg bg-primary text-on-primary font-headline text-headline-md tracking-wider border-b-4 border-primary-container play-bevel hover:brightness-110 active:translate-y-0.5 active:border-b-2 transition-transform duration-state-change ease-state-change cursor-pointer flex items-center justify-center gap-gutter-sm">
+            <span class="material-symbols-outlined" style="font-size: 22px;" aria-hidden="true">replay</span>
+            <span data-design-text-token="headline-md">PLAY AGAIN</span>
+          </button>
+
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="secondary" type="button" class="w-full py-gutter-md px-gutter-xl rounded-lg bg-surface-container-low/90 text-on-surface font-headline text-label-lg tracking-wider border border-outline hover:border-primary hover:text-primary active:scale-95 transition-transform duration-state-change ease-state-change cursor-pointer flex items-center justify-center gap-gutter-sm">
+            <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">home</span>
+            <span data-design-text-token="label-lg">MAIN MENU</span>
+          </button>
+        </footer>
+      </article>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var pills = document.querySelectorAll('.quick-char');
+      pills.forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          pills.forEach(function (p) {
+            var label = p.querySelector('span');
+            p.classList.remove('border-2', 'border-primary', 'ring-2', 'ring-primary/25');
+            p.classList.add('border', 'border-outline-variant');
+            if (label) { label.classList.remove('text-primary'); label.classList.add('text-on-surface'); }
+          });
+          var activeLabel = pill.querySelector('span');
+          pill.classList.remove('border', 'border-outline-variant');
+          pill.classList.add('border-2', 'border-primary', 'ring-2', 'ring-primary/25');
+          if (activeLabel) { activeLabel.classList.remove('text-on-surface'); activeLabel.classList.add('text-primary'); }
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

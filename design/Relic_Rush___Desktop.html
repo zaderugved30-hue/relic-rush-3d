@@ -1,0 +1,385 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Relic Rush — Desktop</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="6df84f4a2fa86815===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#F5B82E',
+        'on-primary': '#1A1200',
+        'primary-container': '#412D00',
+        'on-primary-container': '#FFDEA5',
+        'secondary': '#10B981',
+        'on-secondary': '#002113',
+        'secondary-container': '#003824',
+        'on-secondary-container': '#6FFBBE',
+        'tertiary': '#2CB8E6',
+        'on-tertiary': '#001F2A',
+        'surface': '#0B1310',
+        'on-surface': '#EAF3ED',
+        'surface-container-lowest': '#070D0B',
+        'surface-container-low': '#101B16',
+        'surface-container': '#16241E',
+        'surface-container-high': '#1E3028',
+        'surface-container-highest': '#273C33',
+        'on-surface-variant': '#A4ADA8',
+        'outline': '#58605C',
+        'outline-variant': '#2A322F',
+        'error': '#FF5449',
+        'on-error': '#410002',
+        'error-container': '#93000A',
+        'on-error-container': '#FFDAD6',
+        'obsidian-slate': '#0B1310',
+        'mossy-stone': '#16241E',
+        'ancient-gold': '#F5B82E',
+        'emerald-spirit': '#10B981',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Cinzel"', 'sans-serif'],
+        'headline': ['"Cinzel"', 'sans-serif'],
+        'title': ['"Recursive"', 'sans-serif'],
+        'body': ['"Recursive"', 'sans-serif'],
+        'label': ['"Recursive"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '52px', letterSpacing: '1.5px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '1px', fontWeight: '800' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '0.75px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'podium-switch': '220ms',
+        'modal-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'podium-switch': '0ms',
+        'modal-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'podium-switch': 'cubic-bezier(0.2, 0, 0, 1)',
+        'modal-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Recursive:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .podium-mask {
+      -webkit-mask-image: radial-gradient(ellipse 58% 66% at 50% 46%, #000 38%, transparent 72%);
+      mask-image: radial-gradient(ellipse 58% 66% at 50% 46%, #000 38%, transparent 72%);
+    }
+    .play-bevel {
+      box-shadow: inset 0 1px 0 rgba(255, 239, 214, 0.55), 0 12px 32px rgba(245, 184, 46, 0.3);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="relative min-h-screen w-full overflow-hidden flex flex-col justify-between bg-surface">
+    <!-- Game-Engine 3D Temple Corridor Backdrop -->
+    <div class="absolute inset-0 z-0 pointer-events-none">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrC1rMUMpQwCCztapORbXrgcN6L-3DgPjfm-6_iYoovgL9fVbPJOlo3nazA3BQsUj9DkCOppmf5SN0MfMPGpo9-Q0qTXPQSPpxhoTprm6zCUPOirNqHZZFMnwhy4Gt9NjIkVDmo89VrECSc96aF8RWxUy05s7BdzjNUs97EyrZrQoUPpldoYlyo31XQWanqFu5VkbBYw33UiwJARJrmYFN9_DyNvhBxZZtPUrhzEpqFyZDv6k3tgBbB-mraKx9arqfDb" alt="Ancient jungle temple ruin corridor with sunbeams, hanging vines, and lit braziers" class="w-full h-full object-cover object-center opacity-85" data-stitch-original-src="17175abd880cadc9===../../images/temple_corridor_desktop.jpg">
+      <div class="absolute inset-0 bg-gradient-to-b from-surface/75 via-surface/25 to-surface/90"></div>
+    </div>
+
+    <!-- 1. Top Bar -->
+    <header class="relative z-20 w-full max-w-6xl mx-auto flex items-center justify-between gap-gutter-lg px-gutter-xl pt-gutter-xl pb-gutter-sm">
+      <div class="flex items-center gap-gutter-md">
+        <!-- High Score Badge -->
+        <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" aria-label="High Score 148,920" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-full bg-surface-container/90 border border-outline-variant text-on-surface shadow-lg">
+          <span class="material-symbols-outlined text-primary" style="font-size: 20px; font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">emoji_events</span>
+          <span class="font-label text-label-sm text-on-surface-variant tracking-wider" data-design-text-token="label-sm">HIGH SCORE</span>
+          <span class="font-label text-label-lg tabular-nums text-on-surface" data-design-text-token="label-lg">148,920</span>
+        </span>
+
+        <!-- Total Gold Relics Counter -->
+        <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" aria-label="Gold Relics 2,450" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-full bg-surface-container/90 border border-outline-variant text-on-surface shadow-lg">
+          <span class="material-symbols-outlined text-primary" style="font-size: 20px; font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">monetization_on</span>
+          <span class="font-label text-label-sm text-on-surface-variant tracking-wider" data-design-text-token="label-sm">RELICS</span>
+          <span class="font-label text-label-lg tabular-nums text-primary" data-design-text-token="label-lg">2,450</span>
+        </span>
+      </div>
+
+      <div class="flex items-center gap-gutter-md">
+        <!-- Sound Toggle -->
+        <button id="soundToggleBtn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Toggle sound" aria-pressed="true" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface-container/90 text-on-surface border border-outline-variant hover:border-primary hover:text-primary active:scale-95 transition-transform duration-state-change ease-state-change cursor-pointer shadow-lg">
+          <span id="soundIcon" class="material-symbols-outlined" style="font-size: 22px;" aria-hidden="true">volume_up</span>
+        </button>
+
+        <!-- Settings Gear -->
+        <button id="settingsBtn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Settings" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface-container/90 text-on-surface border border-outline-variant hover:border-primary hover:text-primary active:scale-95 transition-transform duration-state-change ease-state-change cursor-pointer shadow-lg">
+          <span class="material-symbols-outlined" style="font-size: 22px;" aria-hidden="true">settings</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Centered Widescreen Showcase + Lower Controls -->
+    <main class="relative z-10 flex-1 w-full max-w-4xl mx-auto flex flex-col items-center justify-between px-gutter-xl pb-gutter-xl pt-gutter-sm gap-gutter-lg">
+      <!-- Game Title -->
+      <div class="text-center flex flex-col items-center gap-gutter-xs">
+        <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg" class="font-display text-display-lg text-primary tracking-widest drop-shadow-lg">RELIC RUSH</h1>
+      </div>
+
+      <!-- 2. Center Showcase Stage -->
+      <section aria-label="Character Showcase" class="relative w-full max-w-xl flex items-center justify-center">
+        <button id="prevCharBtn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Previous character" class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface-container/85 text-on-surface border border-outline-variant hover:border-primary hover:text-primary active:scale-95 transition-transform duration-state-change ease-state-change cursor-pointer shadow-lg">
+          <span class="material-symbols-outlined" style="font-size: 26px;" aria-hidden="true">chevron_left</span>
+        </button>
+
+        <div class="flex-1 flex flex-col items-center justify-center">
+          <img id="podiumImage" src="https://lh3.googleusercontent.com/aida/ALJJyrAEOwKl6yX88va4olFFQFy6KrI1-CWu5eb1PGpMblcgSyGpyeaXd8d7V_HF98g6Ag5G2zbPxdLvb2lAJT-jeyT_hNDnu8XiHXXJiFDZDoNhI1_xoLwhGwTaeRM1uinifTjksk4hLG6ZYVHD_ZMbzi5hyHcu1nk8akaFg5Mwm6we9LLoamtH_s538ImKxA_Z9gf-kBHpGxS63Ur9gNwcTJX1_wFC5WyKLz5sdIRbRW0DZ-yWO_dlAREyTjY" alt="Kael explorer standing in dynamic idle stance" class="w-72 h-80 object-cover object-top podium-mask transition-opacity duration-podium-switch ease-podium-switch" data-stitch-original-src="0d4810a14ee83b64===../../images/char_kael_podium.jpg">
+          <!-- Carved Stone Podium Glow Base -->
+          <div class="w-56 h-5 -mt-4 rounded-full bg-primary/25 border border-primary/50 shadow-xl shadow-primary/30"></div>
+        </div>
+
+        <button id="nextCharBtn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Next character" class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface-container/85 text-on-surface border border-outline-variant hover:border-primary hover:text-primary active:scale-95 transition-transform duration-state-change ease-state-change cursor-pointer shadow-lg">
+          <span class="material-symbols-outlined" style="font-size: 26px;" aria-hidden="true">chevron_right</span>
+        </button>
+      </section>
+
+      <!-- 3-Character Selector Dock -->
+      <section aria-label="Select Explorer" class="w-full max-w-2xl grid grid-cols-3 gap-gutter-lg items-stretch">
+        <!-- KAEL -->
+        <div role="button" tabindex="0" data-char-index="0" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="char-card h-full bg-surface-container border-2 border-primary ring-2 ring-primary/30 rounded-lg p-gutter-md flex items-center gap-gutter-md shadow-lg shadow-primary/20 cursor-pointer transition-transform duration-podium-switch ease-podium-switch">
+          <div class="w-16 h-16 shrink-0 rounded-md overflow-hidden border border-primary/60 bg-surface-container-lowest">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAEOwKl6yX88va4olFFQFy6KrI1-CWu5eb1PGpMblcgSyGpyeaXd8d7V_HF98g6Ag5G2zbPxdLvb2lAJT-jeyT_hNDnu8XiHXXJiFDZDoNhI1_xoLwhGwTaeRM1uinifTjksk4hLG6ZYVHD_ZMbzi5hyHcu1nk8akaFg5Mwm6we9LLoamtH_s538ImKxA_Z9gf-kBHpGxS63Ur9gNwcTJX1_wFC5WyKLz5sdIRbRW0DZ-yWO_dlAREyTjY" alt="Kael portrait" class="w-full h-full object-cover object-top" data-stitch-original-src="0d4810a14ee83b64===../../images/char_kael_podium.jpg">
+          </div>
+          <div class="flex flex-col items-start gap-gutter-xs">
+            <span class="font-headline text-title-md text-primary tracking-wider" data-design-text-token="title-md">KAEL</span>
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Explorer</span>
+            <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">Balanced</span>
+          </div>
+        </div>
+
+        <!-- ZARA -->
+        <div role="button" tabindex="0" data-char-index="1" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="char-card h-full bg-surface-container/90 border border-outline-variant hover:border-outline rounded-lg p-gutter-md flex items-center gap-gutter-md cursor-pointer transition-transform duration-podium-switch ease-podium-switch">
+          <div class="w-16 h-16 shrink-0 rounded-md overflow-hidden border border-outline-variant bg-surface-container-lowest">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrD-TZTEjdnsfgmLm16CKAUxAAotO-yhPXGZgGcu_HmMYpQ_HME8IPWpf9zePJtZydSFjNLriuW_4X5S2oVwIeIQwT1Ior8g-EolbZ8rJwqOGpv8w4xzGUSyDJ2FsERAlfDRWMVJY6DNiEXZtkAss3mTllxD-wsIVV9KEADt2A2wCK3ajY11VeeEYx6v2yHa4wDcjv_kT7vmVAVhDeASvdF1iJlI1aJSalR28SbpDLBJk9r4WJFlWZPUSYE" alt="Zara portrait" class="w-full h-full object-cover object-top" data-stitch-original-src="a770ba4ba49df19a===../../images/char_zara_podium.jpg">
+          </div>
+          <div class="flex flex-col items-start gap-gutter-xs">
+            <span class="font-headline text-title-md text-on-surface tracking-wider" data-design-text-token="title-md">ZARA</span>
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Shadow Runner</span>
+            <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">Magnet +25%</span>
+          </div>
+        </div>
+
+        <!-- BRAM -->
+        <div role="button" tabindex="0" data-char-index="2" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="char-card h-full bg-surface-container/90 border border-outline-variant hover:border-outline rounded-lg p-gutter-md flex items-center gap-gutter-md cursor-pointer transition-transform duration-podium-switch ease-podium-switch">
+          <div class="w-16 h-16 shrink-0 rounded-md overflow-hidden border border-outline-variant bg-surface-container-lowest">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCUAnZHz8EHFEewsNnGeTPVwUlN-2LJiq7-2Wmte7_9KlpQL8UhzV0G9KWvgTYov6zCn5kCMLB3Itauj3uki7NpBt0nQDYBAeJL_wOMG7J58Sit0hC9ZKt3hjUpqcgFTqJrJG2dCXS9h368FVEqGfpA6gA_giXfxbaKuQTbbjfZjmfe16YzUGnermnzC_pX0o-MCfZvDJ_pkV5mOuwFyzfM8DrhsYFAE2_-bQwcQXWHEQ9yzfk7c8nndg" alt="Bram portrait" class="w-full h-full object-cover object-top" data-stitch-original-src="ea48a6f732ab0b43===../../images/char_bram_podium.jpg">
+          </div>
+          <div class="flex flex-col items-start gap-gutter-xs">
+            <span class="font-headline text-title-md text-on-surface tracking-wider" data-design-text-token="title-md">BRAM</span>
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Relic Guardian</span>
+            <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">Shield +3s</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Primary CTA + 4. Bottom Mini-Strip -->
+      <footer class="w-full max-w-md flex flex-col items-center gap-gutter-md">
+        <button id="playBtn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full py-gutter-lg px-gutter-xl rounded-lg bg-primary text-on-primary font-headline text-headline-lg tracking-widest border-b-4 border-primary-container play-bevel hover:brightness-110 active:translate-y-0.5 active:border-b-2 transition-transform duration-state-change ease-state-change cursor-pointer flex items-center justify-center gap-gutter-sm">
+          <span class="material-symbols-outlined" style="font-size: 28px; font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">play_arrow</span>
+          <span data-design-text-token="headline-lg">PLAY</span>
+        </button>
+
+        <!-- Bottom Mini-Strip -->
+        <div class="flex items-center justify-center gap-gutter-md">
+          <button id="controlsBtn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-full bg-surface-container/90 text-on-surface border border-outline-variant hover:border-secondary active:scale-95 transition-transform duration-state-change ease-state-change cursor-pointer">
+            <span class="material-symbols-outlined text-secondary" style="font-size: 18px;" aria-hidden="true">keyboard</span>
+            <span class="material-symbols-outlined text-on-surface-variant" style="font-size: 18px;" aria-hidden="true">swipe</span>
+            <span class="font-label text-label-sm tracking-wider" data-design-text-token="label-sm">CONTROLS</span>
+          </button>
+
+          <button id="powerupsBtn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-full bg-surface-container/90 text-on-surface border border-outline-variant hover:border-primary active:scale-95 transition-transform duration-state-change ease-state-change cursor-pointer">
+            <span class="material-symbols-outlined text-primary" style="font-size: 18px; font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">bolt</span>
+            <span class="font-label text-label-sm tracking-wider" data-design-text-token="label-sm">POWER-UPS</span>
+          </button>
+        </div>
+      </footer>
+    </main>
+
+    <!-- Interactive Overlay Modal (Controls / Power-Ups / Settings) -->
+    <div id="overlayBackdrop" hidden class="fixed inset-0 z-40 bg-surface/80 flex items-center justify-center p-gutter-xl">
+      <article role="dialog" aria-modal="true" aria-labelledby="modalTitle" class="w-full max-w-md bg-surface-container border border-outline-variant rounded-xl p-gutter-xl shadow-2xl flex flex-col gap-gutter-lg">
+        <header class="flex items-center justify-between gap-gutter-sm">
+          <h2 id="modalTitle" class="font-headline text-headline-md text-primary tracking-wider" data-design-text-token="headline-md">CONTROLS</h2>
+          <button id="closeModalBtn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Close panel" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-container-high text-on-surface border border-outline-variant hover:border-primary cursor-pointer">
+            <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">close</span>
+          </button>
+        </header>
+
+        <!-- Controls Content -->
+        <div id="controlsPanel" hidden class="flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between bg-surface-container-low border border-outline-variant rounded-md p-gutter-md">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-primary" style="font-size: 20px;" aria-hidden="true">keyboard</span>
+              <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">PC Keyboard</span>
+            </div>
+            <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">W A S D / ARROWS</span>
+          </div>
+          <div class="flex items-center justify-between bg-surface-container-low border border-outline-variant rounded-md p-gutter-md">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-secondary" style="font-size: 20px;" aria-hidden="true">swipe</span>
+              <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Mobile Swipe</span>
+            </div>
+            <span class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Swipe Left / Right / Up / Down</span>
+          </div>
+        </div>
+
+        <!-- Power-Ups Content -->
+        <div id="powerupsPanel" hidden class="grid grid-cols-2 gap-gutter-md">
+          <div class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+            <span class="material-symbols-outlined text-primary" style="font-size: 22px;" aria-hidden="true">attractions</span>
+            <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Magnet</span>
+            <span class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Pulls nearby relics</span>
+          </div>
+          <div class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+            <span class="material-symbols-outlined text-secondary" style="font-size: 22px;" aria-hidden="true">shield</span>
+            <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Shield</span>
+            <span class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Absorbs 1 obstacle</span>
+          </div>
+          <div class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+            <span class="material-symbols-outlined text-tertiary" style="font-size: 22px;" aria-hidden="true">bolt</span>
+            <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Dash</span>
+            <span class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Hyper-speed burst</span>
+          </div>
+          <div class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+            <span class="material-symbols-outlined text-primary" style="font-size: 22px;" aria-hidden="true">looks_two</span>
+            <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">2x Multiplier</span>
+            <span class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Double relic score</span>
+          </div>
+        </div>
+
+        <!-- Settings Content -->
+        <div id="settingsPanel" hidden class="flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between bg-surface-container-low border border-outline-variant rounded-md p-gutter-md">
+            <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Graphics Quality</span>
+            <span class="font-label text-label-sm text-secondary bg-secondary-container px-gutter-sm py-gutter-xs rounded-full" data-design-text-token="label-sm">ULTRA 120 FPS</span>
+          </div>
+          <div class="flex items-center justify-between bg-surface-container-low border border-outline-variant rounded-md p-gutter-md">
+            <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Keybind Preset</span>
+            <span class="font-mono text-mono-sm text-primary bg-primary-container px-gutter-sm py-gutter-xs rounded-full" data-design-text-token="mono-sm">WASD + SPACE</span>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <script data-stitch-original-script="0d4810a14ee83b64===../../images/char_kael_podium.jpg|||a770ba4ba49df19a===../../images/char_zara_podium.jpg|||ea48a6f732ab0b43===../../images/char_bram_podium.jpg">
+    (function () {
+      var characters = [
+        { name: 'KAEL', img: 'https://lh3.googleusercontent.com/aida/ALJJyrAEOwKl6yX88va4olFFQFy6KrI1-CWu5eb1PGpMblcgSyGpyeaXd8d7V_HF98g6Ag5G2zbPxdLvb2lAJT-jeyT_hNDnu8XiHXXJiFDZDoNhI1_xoLwhGwTaeRM1uinifTjksk4hLG6ZYVHD_ZMbzi5hyHcu1nk8akaFg5Mwm6we9LLoamtH_s538ImKxA_Z9gf-kBHpGxS63Ur9gNwcTJX1_wFC5WyKLz5sdIRbRW0DZ-yWO_dlAREyTjY', alt: 'Kael explorer standing in dynamic idle stance' },
+        { name: 'ZARA', img: 'https://lh3.googleusercontent.com/aida/ALJJyrD-TZTEjdnsfgmLm16CKAUxAAotO-yhPXGZgGcu_HmMYpQ_HME8IPWpf9zePJtZydSFjNLriuW_4X5S2oVwIeIQwT1Ior8g-EolbZ8rJwqOGpv8w4xzGUSyDJ2FsERAlfDRWMVJY6DNiEXZtkAss3mTllxD-wsIVV9KEADt2A2wCK3ajY11VeeEYx6v2yHa4wDcjv_kT7vmVAVhDeASvdF1iJlI1aJSalR28SbpDLBJk9r4WJFlWZPUSYE', alt: 'Zara shadow runner standing in ready idle stance' },
+        { name: 'BRAM', img: 'https://lh3.googleusercontent.com/aida/ALJJyrCUAnZHz8EHFEewsNnGeTPVwUlN-2LJiq7-2Wmte7_9KlpQL8UhzV0G9KWvgTYov6zCn5kCMLB3Itauj3uki7NpBt0nQDYBAeJL_wOMG7J58Sit0hC9ZKt3hjUpqcgFTqJrJG2dCXS9h368FVEqGfpA6gA_giXfxbaKuQTbbjfZjmfe16YzUGnermnzC_pX0o-MCfZvDJ_pkV5mOuwFyzfM8DrhsYFAE2_-bQwcQXWHEQ9yzfk7c8nndg', alt: 'Bram relic guardian standing in heroic idle stance' }
+      ];
+      var activeIndex = 0;
+      var podiumImg = document.getElementById('podiumImage');
+      var cards = document.querySelectorAll('.char-card');
+
+      function selectCharacter(idx) {
+        activeIndex = (idx + characters.length) % characters.length;
+        var char = characters[activeIndex];
+        podiumImg.src = char.img;
+        podiumImg.alt = char.alt;
+
+        cards.forEach(function (card, i) {
+          var titleEl = card.querySelector('span');
+          var thumbWrap = card.querySelector('div');
+          if (i === activeIndex) {
+            card.classList.remove('border', 'border-outline-variant', 'bg-surface-container/90');
+            card.classList.add('border-2', 'border-primary', 'ring-2', 'ring-primary/30', 'bg-surface-container', 'shadow-lg', 'shadow-primary/20');
+            if (titleEl) { titleEl.classList.remove('text-on-surface'); titleEl.classList.add('text-primary'); }
+            if (thumbWrap) { thumbWrap.classList.remove('border-outline-variant'); thumbWrap.classList.add('border-primary/60'); }
+          } else {
+            card.classList.remove('border-2', 'border-primary', 'ring-2', 'ring-primary/30', 'bg-surface-container', 'shadow-lg', 'shadow-primary/20');
+            card.classList.add('border', 'border-outline-variant', 'bg-surface-container/90');
+            if (titleEl) { titleEl.classList.remove('text-primary'); titleEl.classList.add('text-on-surface'); }
+            if (thumbWrap) { thumbWrap.classList.remove('border-primary/60'); thumbWrap.classList.add('border-outline-variant'); }
+          }
+        });
+      }
+
+      cards.forEach(function (card) {
+        card.addEventListener('click', function () {
+          selectCharacter(parseInt(card.getAttribute('data-char-index'), 10));
+        });
+      });
+
+      document.getElementById('prevCharBtn').addEventListener('click', function () { selectCharacter(activeIndex - 1); });
+      document.getElementById('nextCharBtn').addEventListener('click', function () { selectCharacter(activeIndex + 1); });
+
+      var soundBtn = document.getElementById('soundToggleBtn');
+      var soundIcon = document.getElementById('soundIcon');
+      soundBtn.addEventListener('click', function () {
+        var pressed = soundBtn.getAttribute('aria-pressed') === 'true';
+        soundBtn.setAttribute('aria-pressed', String(!pressed));
+        soundIcon.textContent = pressed ? 'volume_off' : 'volume_up';
+      });
+
+      var backdrop = document.getElementById('overlayBackdrop');
+      var modalTitle = document.getElementById('modalTitle');
+      var panels = {
+        controls: document.getElementById('controlsPanel'),
+        powerups: document.getElementById('powerupsPanel'),
+        settings: document.getElementById('settingsPanel')
+      };
+
+      function openModal(key, title) {
+        modalTitle.textContent = title;
+        Object.keys(panels).forEach(function (k) {
+          panels[k].hidden = k !== key;
+        });
+        backdrop.hidden = false;
+      }
+
+      document.getElementById('controlsBtn').addEventListener('click', function () { openModal('controls', 'CONTROLS'); });
+      document.getElementById('powerupsBtn').addEventListener('click', function () { openModal('powerups', 'POWER-UPS'); });
+      document.getElementById('settingsBtn').addEventListener('click', function () { openModal('settings', 'SETTINGS'); });
+      document.getElementById('closeModalBtn').addEventListener('click', function () { backdrop.hidden = true; });
+      backdrop.addEventListener('click', function (e) { if (e.target === backdrop) backdrop.hidden = true; });
+    })();
+  </script>
+
+
+</body></html>

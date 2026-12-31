@@ -1,0 +1,128 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #F5B82E;
+  --color-on-primary: #1A1200;
+  --color-primary-container: #412D00;
+  --color-on-primary-container: #FFDEA5;
+  --color-secondary: #10B981;
+  --color-on-secondary: #002113;
+  --color-secondary-container: #003824;
+  --color-on-secondary-container: #6FFBBE;
+  --color-tertiary: #2CB8E6;
+  --color-on-tertiary: #001F2A;
+  --color-surface: #0B1310;
+  --color-on-surface: #EAF3ED;
+  --color-surface-container-lowest: #070D0B;
+  --color-surface-container-low: #101B16;
+  --color-surface-container: #16241E;
+  --color-surface-container-high: #1E3028;
+  --color-surface-container-highest: #273C33;
+  --color-on-surface-variant: #A4ADA8;
+  --color-outline: #58605C;
+  --color-outline-variant: #2A322F;
+  --color-error: #FF5449;
+  --color-on-error: #410002;
+  --color-error-container: #93000A;
+  --color-on-error-container: #FFDAD6;
+  --color-obsidian-slate: #0B1310;
+  --color-mossy-stone: #16241E;
+  --color-ancient-gold: #F5B82E;
+  --color-emerald-spirit: #10B981;
+
+  --font-display: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
+  --font-headline: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
+  --font-title: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-label: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: #0B1310;
+    color: #EAF3ED;
+    overflow: hidden;
+    touch-action: none;
+    overscroll-behavior: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  button:focus-visible,
+  [role="button"]:focus-visible {
+    outline: 2px solid #F5B82E;
+    outline-offset: 2px;
+  }
+}
+
+.podium-mask {
+  -webkit-mask-image: radial-gradient(ellipse 62% 72% at 50% 48%, #000 44%, transparent 78%);
+  mask-image: radial-gradient(ellipse 62% 72% at 50% 48%, #000 44%, transparent 78%);
+}
+
+.play-bevel {
+  box-shadow: inset 0 1px 0 rgba(255, 239, 214, 0.55), 0 12px 32px rgba(245, 184, 46, 0.3);
+}
+
+.ring-track {
+  transform: rotate(-90deg);
+  transform-origin: center;
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes toastIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0px) scale(1);
+  }
+}
+
+@keyframes modalEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0px) scale(1);
+  }
+}
+
+.animate-podium-float {
+  animation: floatSlow 4.2s ease-in-out infinite;
+}
+
+.animate-toast-in {
+  animation: toastIn 220ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+
+.animate-modal-enter {
+  animation: modalEnter 200ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-podium-float,
+  .animate-toast-in,
+  .animate-modal-enter {
+    animation: none;
+  }
+}

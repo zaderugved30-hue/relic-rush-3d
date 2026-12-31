@@ -1,0 +1,259 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Relic Rush In-Game HUD — Desktop</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="6df84f4a2fa86815===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#F5B82E',
+        'on-primary': '#1A1200',
+        'primary-container': '#412D00',
+        'on-primary-container': '#FFDEA5',
+        'secondary': '#10B981',
+        'on-secondary': '#002113',
+        'secondary-container': '#003824',
+        'on-secondary-container': '#6FFBBE',
+        'tertiary': '#2CB8E6',
+        'on-tertiary': '#001F2A',
+        'surface': '#0B1310',
+        'on-surface': '#EAF3ED',
+        'surface-container-lowest': '#070D0B',
+        'surface-container-low': '#101B16',
+        'surface-container': '#16241E',
+        'surface-container-high': '#1E3028',
+        'surface-container-highest': '#273C33',
+        'on-surface-variant': '#A4ADA8',
+        'outline': '#58605C',
+        'outline-variant': '#2A322F',
+        'error': '#FF5449',
+        'on-error': '#410002',
+        'error-container': '#93000A',
+        'on-error-container': '#FFDAD6',
+        'obsidian-slate': '#0B1310',
+        'mossy-stone': '#16241E',
+        'ancient-gold': '#F5B82E',
+        'emerald-spirit': '#10B981',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Cinzel"', 'sans-serif'],
+        'headline': ['"Cinzel"', 'sans-serif'],
+        'title': ['"Recursive"', 'sans-serif'],
+        'body': ['"Recursive"', 'sans-serif'],
+        'label': ['"Recursive"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '52px', letterSpacing: '1.5px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '1px', fontWeight: '800' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '0.75px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'podium-switch': '220ms',
+        'modal-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'podium-switch': '0ms',
+        'modal-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'podium-switch': 'cubic-bezier(0.2, 0, 0, 1)',
+        'modal-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Recursive:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .ring-track {
+      transform: rotate(-90deg);
+      transform-origin: center;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="relative min-h-screen w-full overflow-hidden flex flex-col justify-between bg-surface">
+    <!-- 3D Third-Person Gameplay Canvas Backdrop -->
+    <div class="absolute inset-0 z-0 pointer-events-none">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrDwdU0_5zn4RLzOZIOfRbDZE3LUNhS8dPvtVqjdVtte7CB9dZnTiP_FvbWvqk9nB83i0k9sLP-h6KQhKpbD6949TL-ejnq2R_oJj07kfnDc032bhyT1184uTiJplOzdWF5YlX3cOBDvGrKb53qbele_ZVUXeE-Ctn5F9Hqp-mDe13WuovMtkuB5Glu3a1clG-Uk_pAcOhCwlu-bFpAw3r12LvzXjJ80lm65CXHqSJPI6f9R5JZXGhwxbI55znITnlM" alt="Widescreen third-person view of runner sprinting down a 3-lane ancient jungle temple path" class="w-full h-full object-cover object-center" data-stitch-original-src="f7be4da44881392b===../../images/gameplay_runner_desktop.jpg">
+      <!-- Subtle edge-only vignette keeping center 70% clear -->
+      <div class="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-surface/75 to-transparent"></div>
+      <div class="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-surface/75 to-transparent"></div>
+    </div>
+
+    <!-- Top HUD Bar (Pinned to Top Edges + Top-Center Floating Toast) -->
+    <header class="relative z-20 w-full flex items-start justify-between gap-gutter-lg px-gutter-xl pt-gutter-xl">
+      <!-- 1. Top-Left: Pause Button + SPEED Pill -->
+      <div class="flex items-center gap-gutter-md">
+        <button id="pauseBtn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Pause game" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface-container/85 text-on-surface border border-outline-variant hover:border-primary hover:text-primary active:scale-95 transition-transform duration-state-change ease-state-change cursor-pointer shadow-lg">
+          <span class="material-symbols-outlined" style="font-size: 22px; font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">pause</span>
+        </button>
+
+        <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" aria-label="Speed 1.8x" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-full bg-primary-container/90 border border-primary/60 text-primary shadow-lg shadow-primary/25">
+          <span class="material-symbols-outlined text-primary" style="font-size: 18px; font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">local_fire_department</span>
+          <span class="font-label text-label-sm tracking-wider text-on-primary-container" data-design-text-token="label-sm">SPEED</span>
+          <span class="font-label text-label-lg tabular-nums text-primary" data-design-text-token="label-lg">1.8x</span>
+        </span>
+      </div>
+
+      <!-- 4. Top-Center Floating Toast (non-blocking) -->
+      <div class="pointer-events-none pt-gutter-xs">
+        <div role="status" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-full bg-surface-container/85 border border-primary/50 shadow-lg shadow-primary/20">
+          <span class="material-symbols-outlined text-primary" style="font-size: 18px; font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">warning</span>
+          <span class="font-label text-label-lg text-primary tracking-wider whitespace-nowrap" data-design-text-token="label-lg">HIGH RISK PATH — 3X REWARDS</span>
+        </div>
+      </div>
+
+      <!-- 2. Top-Right: Live Score, Distance, Gold Relics -->
+      <div class="flex items-center gap-gutter-md">
+        <div class="px-gutter-lg py-gutter-sm rounded-lg bg-surface-container/85 border border-outline-variant shadow-lg flex items-center gap-gutter-lg">
+          <div class="flex flex-col items-end">
+            <span class="font-label text-label-sm text-on-surface-variant tracking-wider" data-design-text-token="label-sm">SCORE</span>
+            <span class="font-label text-headline-lg tabular-nums text-on-surface leading-none" data-design-text-token="headline-lg">42,850</span>
+          </div>
+          <div class="h-8 w-px bg-outline-variant"></div>
+          <div class="flex flex-col items-end gap-gutter-xs">
+            <span class="font-label text-label-lg tabular-nums text-on-surface-variant" data-design-text-token="label-lg">1,420m</span>
+            <span class="inline-flex items-center gap-gutter-xs font-label text-label-lg tabular-nums text-primary" data-design-text-token="label-lg">
+              <span class="material-symbols-outlined text-primary" style="font-size: 16px; font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">monetization_on</span>
+              <span>318</span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Middle Area: Left Edge Vertical Stack ONLY (Center 70% completely unobstructed) -->
+    <main class="relative z-10 flex-1 flex items-center justify-start px-gutter-xl pointer-events-none">
+      <!-- 3. Left Edge (Vertical Stack): Active Superpower Circular Timer Rings -->
+      <aside aria-label="Active Superpowers" class="flex flex-col gap-gutter-md">
+        <!-- Relic Magnet (Electric Blue Ring) -->
+        <div class="flex items-center gap-gutter-sm">
+          <div class="relative w-14 h-14 rounded-full bg-surface-container/85 flex items-center justify-center shadow-lg shadow-tertiary/20">
+            <svg class="w-14 h-14 ring-track" viewBox="0 0 56 56" aria-hidden="true">
+              <circle cx="28" cy="28" r="23" fill="none" class="stroke-outline-variant" stroke-width="4"></circle>
+              <circle cx="28" cy="28" r="23" fill="none" class="stroke-tertiary" stroke-width="4" stroke-linecap="round" stroke-dasharray="144.5" stroke-dashoffset="36.1"></circle>
+            </svg>
+            <span class="material-symbols-outlined absolute text-tertiary" style="font-size: 22px;" aria-hidden="true">attractions</span>
+          </div>
+          <span class="font-label text-label-sm text-tertiary bg-surface-container/80 px-gutter-sm py-gutter-xs rounded-full border border-outline-variant tabular-nums" data-design-text-token="label-sm">6s</span>
+        </div>
+
+        <!-- Stone Shield (Emerald Ring) -->
+        <div class="flex items-center gap-gutter-sm">
+          <div class="relative w-14 h-14 rounded-full bg-surface-container/85 flex items-center justify-center shadow-lg shadow-secondary/20">
+            <svg class="w-14 h-14 ring-track" viewBox="0 0 56 56" aria-hidden="true">
+              <circle cx="28" cy="28" r="23" fill="none" class="stroke-outline-variant" stroke-width="4"></circle>
+              <circle cx="28" cy="28" r="23" fill="none" class="stroke-secondary" stroke-width="4" stroke-linecap="round" stroke-dasharray="144.5" stroke-dashoffset="21.7"></circle>
+            </svg>
+            <span class="material-symbols-outlined absolute text-secondary" style="font-size: 22px; font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">shield</span>
+          </div>
+          <span class="font-label text-label-sm text-secondary bg-surface-container/80 px-gutter-sm py-gutter-xs rounded-full border border-outline-variant tabular-nums" data-design-text-token="label-sm">9s</span>
+        </div>
+
+        <!-- Temple Dash (Fiery Amber Ring) -->
+        <div class="flex items-center gap-gutter-sm">
+          <div class="relative w-14 h-14 rounded-full bg-surface-container/85 flex items-center justify-center shadow-lg shadow-primary/25">
+            <svg class="w-14 h-14 ring-track" viewBox="0 0 56 56" aria-hidden="true">
+              <circle cx="28" cy="28" r="23" fill="none" class="stroke-outline-variant" stroke-width="4"></circle>
+              <circle cx="28" cy="28" r="23" fill="none" class="stroke-primary" stroke-width="4" stroke-linecap="round" stroke-dasharray="144.5" stroke-dashoffset="79.5"></circle>
+            </svg>
+            <span class="material-symbols-outlined absolute text-primary" style="font-size: 22px; font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">bolt</span>
+          </div>
+          <span class="font-label text-label-sm text-primary bg-surface-container/80 px-gutter-sm py-gutter-xs rounded-full border border-outline-variant tabular-nums" data-design-text-token="label-sm">4s</span>
+        </div>
+
+        <!-- 2x Multiplier (Gold Ring) -->
+        <div class="flex items-center gap-gutter-sm">
+          <div class="relative w-14 h-14 rounded-full bg-surface-container/85 flex items-center justify-center shadow-lg shadow-primary/25">
+            <svg class="w-14 h-14 ring-track" viewBox="0 0 56 56" aria-hidden="true">
+              <circle cx="28" cy="28" r="23" fill="none" class="stroke-outline-variant" stroke-width="4"></circle>
+              <circle cx="28" cy="28" r="23" fill="none" class="stroke-primary" stroke-width="4" stroke-linecap="round" stroke-dasharray="144.5" stroke-dashoffset="50.6"></circle>
+            </svg>
+            <span class="font-label text-label-lg font-bold absolute text-on-primary-container" data-design-text-token="label-lg">2X</span>
+          </div>
+          <span class="font-label text-label-sm text-on-primary-container bg-surface-container/80 px-gutter-sm py-gutter-xs rounded-full border border-outline-variant tabular-nums" data-design-text-token="label-sm">12s</span>
+        </div>
+      </aside>
+    </main>
+
+    <!-- 5. Bottom Subtle Hint (auto-fades in gameplay) -->
+    <footer class="relative z-20 flex justify-center px-gutter-xl pb-gutter-xl pointer-events-none">
+      <div class="inline-flex items-center gap-gutter-md px-gutter-lg py-gutter-xs rounded-full bg-surface-container/85 border border-outline-variant text-on-surface">
+        <span class="inline-flex items-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-primary" style="font-size: 16px;" aria-hidden="true">keyboard</span>
+          <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">WASD / ARROWS</span>
+        </span>
+        <span class="text-outline-variant">•</span>
+        <span class="inline-flex items-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-secondary" style="font-size: 16px;" aria-hidden="true">swipe</span>
+          <span class="font-label text-label-sm tracking-wider" data-design-text-token="label-sm">SWIPE</span>
+        </span>
+      </div>
+    </footer>
+
+    <!-- Pause Overlay (toggled by Pause button) -->
+    <div id="pauseOverlay" hidden class="fixed inset-0 z-40 bg-surface/85 flex items-center justify-center p-gutter-xl">
+      <article role="dialog" aria-modal="true" aria-labelledby="pauseTitle" class="w-full max-w-sm bg-surface-container border border-outline-variant rounded-xl p-gutter-xl shadow-2xl flex flex-col items-center gap-gutter-lg text-center">
+        <h2 id="pauseTitle" class="font-headline text-headline-lg text-primary tracking-widest" data-design-text-token="headline-lg">PAUSED</h2>
+        <button id="resumeBtn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full py-gutter-md px-gutter-xl rounded-lg bg-primary text-on-primary font-headline text-headline-md border-b-4 border-primary-container cursor-pointer">
+          <span data-design-text-token="headline-md">RESUME</span>
+        </button>
+      </article>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var pauseOverlay = document.getElementById('pauseOverlay');
+      document.getElementById('pauseBtn').addEventListener('click', function () {
+        pauseOverlay.hidden = false;
+      });
+      document.getElementById('resumeBtn').addEventListener('click', function () {
+        pauseOverlay.hidden = true;
+      });
+    })();
+  </script>
+
+
+</body></html>
