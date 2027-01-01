@@ -68,105 +68,134 @@ export function TitleScreen({
   };
 
   return (
-    <div className="relative h-full w-full overflow-hidden flex flex-col justify-between bg-transparent pointer-events-none">
+    <div className="fixed inset-0 z-50 flex flex-col justify-between h-[100dvh] app-dvh w-full overflow-hidden bg-transparent pointer-events-none menu-safe-pad">
       {/* Subtle top/bottom contrast vignettes leaving the live 3D temple & rotating hero crystal clear */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-surface/95 via-surface/65 to-transparent" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-surface/94 via-surface/65 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-32 sm:h-40 bg-gradient-to-b from-surface/95 via-surface/60 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-52 sm:h-64 bg-gradient-to-t from-surface/94 via-surface/65 to-transparent" />
 
-      {/* Top Bar */}
-      <header className="relative z-20 w-full max-w-6xl mx-auto flex items-center justify-between gap-3 px-4 sm:px-6 pt-[max(1rem,env(safe-area-inset-top))] sm:pt-6 pb-2 pointer-events-auto">
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-          {/* High Score Badge */}
-          <div
-            role="status"
-            aria-label={`High Score ${highScore.toLocaleString()}`}
-            className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-full border border-outline-variant text-on-surface shadow-lg whitespace-nowrap shrink-0"
-            style={{ backgroundColor: 'rgba(22, 36, 30, 0.88)' }}
-          >
-            <Trophy className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-primary shrink-0" aria-hidden="true" />
-            <span className="hidden sm:inline font-label text-xs text-on-surface-variant tracking-wider">
-              HIGH SCORE
-            </span>
-            <span className="font-label text-xs sm:text-sm font-bold tabular-nums text-on-surface">
-              {highScore.toLocaleString()}
-            </span>
+      {/* TOP SECTION (shrink-0): Compact Top Bar + Title */}
+      <div className="relative z-20 shrink-0 w-full max-w-6xl mx-auto flex flex-col items-center gap-1 sm:gap-2">
+        <header className="w-full flex items-center justify-between gap-2 sm:gap-3 px-1 sm:px-3 pointer-events-auto">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+            {/* High Score Badge */}
+            <div
+              role="status"
+              aria-label={`High Score ${highScore.toLocaleString()}`}
+              className="inline-flex items-center gap-1 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full border border-outline-variant text-on-surface shadow-lg whitespace-nowrap shrink-0"
+              style={{ backgroundColor: 'rgba(22, 36, 30, 0.88)' }}
+            >
+              <Trophy className="w-3.5 h-3.5 sm:w-[18px] sm:h-[18px] text-primary shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline font-label text-xs text-on-surface-variant tracking-wider">
+                HIGH SCORE
+              </span>
+              <span className="font-label text-xs sm:text-sm font-bold tabular-nums text-on-surface">
+                {highScore.toLocaleString()}
+              </span>
+            </div>
+
+            {/* Total Gold Relics Counter */}
+            <div
+              role="status"
+              aria-label={`Gold Relics ${totalRelics.toLocaleString()}`}
+              className="inline-flex items-center gap-1 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full border border-outline-variant text-on-surface shadow-lg whitespace-nowrap shrink-0"
+              style={{ backgroundColor: 'rgba(22, 36, 30, 0.88)' }}
+            >
+              <Coins className="w-3.5 h-3.5 sm:w-[18px] sm:h-[18px] text-primary shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline font-label text-xs text-on-surface-variant tracking-wider">
+                RELICS
+              </span>
+              <span className="font-label text-xs sm:text-sm font-bold tabular-nums text-primary">
+                {totalRelics.toLocaleString()}
+              </span>
+            </div>
           </div>
 
-          {/* Total Gold Relics Counter */}
-          <div
-            role="status"
-            aria-label={`Gold Relics ${totalRelics.toLocaleString()}`}
-            className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-full border border-outline-variant text-on-surface shadow-lg whitespace-nowrap shrink-0"
-            style={{ backgroundColor: 'rgba(22, 36, 30, 0.88)' }}
-          >
-            <Coins className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-primary shrink-0" aria-hidden="true" />
-            <span className="hidden sm:inline font-label text-xs text-on-surface-variant tracking-wider">
-              RELICS
-            </span>
-            <span className="font-label text-xs sm:text-sm font-bold tabular-nums text-primary">
-              {totalRelics.toLocaleString()}
-            </span>
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => onOpenModal('controls')}
+              aria-label="Controls"
+              title="Controls"
+              className="inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:h-10 sm:px-3.5 rounded-full text-on-surface border border-outline-variant hover:border-secondary hover:text-secondary active:scale-95 transition-transform duration-100 ease-out cursor-pointer shadow-lg"
+              style={{ backgroundColor: 'rgba(22, 36, 30, 0.88)' }}
+            >
+              <Keyboard className="w-4 h-4 text-secondary hidden sm:inline" aria-hidden="true" />
+              <Smartphone className="w-4 h-4 text-secondary sm:hidden" aria-hidden="true" />
+              <span className="hidden md:inline font-label font-semibold text-xs tracking-wider">
+                CONTROLS
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onOpenModal('powerups')}
+              aria-label="Power-Ups"
+              title="Power-Ups"
+              className="inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:h-10 sm:px-3.5 rounded-full text-on-surface border border-outline-variant hover:border-primary hover:text-primary active:scale-95 transition-transform duration-100 ease-out cursor-pointer shadow-lg"
+              style={{ backgroundColor: 'rgba(22, 36, 30, 0.88)' }}
+            >
+              <Zap className="w-4 h-4 text-primary fill-current" aria-hidden="true" />
+              <span className="hidden md:inline font-label font-semibold text-xs tracking-wider">
+                POWER-UPS
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleSound}
+              aria-label={soundEnabled ? 'Mute sound' : 'Unmute sound'}
+              aria-pressed={soundEnabled}
+              className="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full text-on-surface border border-outline-variant hover:border-primary hover:text-primary active:scale-95 transition-transform duration-100 ease-out cursor-pointer shadow-lg"
+              style={{ backgroundColor: 'rgba(22, 36, 30, 0.88)' }}
+            >
+              {soundEnabled ? (
+                <Volume2 className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
+              ) : (
+                <VolumeX className="w-4 h-4 sm:w-5 sm:h-5 text-on-surface-variant" aria-hidden="true" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onOpenModal('settings')}
+              aria-label="Settings"
+              className="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full text-on-surface border border-outline-variant hover:border-primary hover:text-primary active:scale-95 transition-transform duration-100 ease-out cursor-pointer shadow-lg"
+              style={{ backgroundColor: 'rgba(22, 36, 30, 0.88)' }}
+            >
+              <Settings className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
+            </button>
           </div>
-        </div>
+        </header>
 
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={onToggleSound}
-            aria-label={soundEnabled ? 'Mute sound' : 'Unmute sound'}
-            aria-pressed={soundEnabled}
-            className="inline-flex items-center justify-center w-11 h-11 rounded-full text-on-surface border border-outline-variant hover:border-primary hover:text-primary active:scale-95 transition-transform duration-100 ease-out cursor-pointer shadow-lg"
-            style={{ backgroundColor: 'rgba(22, 36, 30, 0.88)' }}
-          >
-            {soundEnabled ? (
-              <Volume2 className="w-5 h-5" aria-hidden="true" />
-            ) : (
-              <VolumeX className="w-5 h-5 text-on-surface-variant" aria-hidden="true" />
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onOpenModal('settings')}
-            aria-label="Settings"
-            className="inline-flex items-center justify-center w-11 h-11 rounded-full text-on-surface border border-outline-variant hover:border-primary hover:text-primary active:scale-95 transition-transform duration-100 ease-out cursor-pointer shadow-lg"
-            style={{ backgroundColor: 'rgba(22, 36, 30, 0.88)' }}
-          >
-            <Settings className="w-5 h-5" aria-hidden="true" />
-          </button>
-        </div>
-      </header>
-
-      {/* Main Showcase Stage — center stays transparent to frame the live rotating 3D explorer */}
-      <main className="relative z-10 flex-1 w-full max-w-4xl mx-auto flex flex-col items-center justify-between px-4 sm:px-6 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-6 pt-1 sm:pt-2 gap-2.5 sm:gap-4 min-h-0">
         {/* Game Title */}
-        <div className="text-center flex flex-col items-center shrink-0">
-          <h1 className="font-display font-extrabold text-[34px] leading-[38px] sm:text-[50px] sm:leading-[54px] tracking-[0.14em] text-primary drop-shadow-lg text-balance">
-            RELIC RUSH
-          </h1>
-        </div>
+        <h1 className="menu-title font-display font-extrabold text-3xl leading-[34px] sm:text-5xl sm:leading-[54px] tracking-[0.14em] text-primary drop-shadow-lg text-center">
+          RELIC RUSH
+        </h1>
+      </div>
 
-        {/* Live 3D Character Podium Framing Overlay (Prev / Next Arrows + subtle nameplate) */}
+      {/* MAIN BODY (flex-1 min-h-0): Portrait stacks podium above dock; short landscape places dock on the right */}
+      <main className="menu-body relative z-10 flex-1 min-h-0 w-full max-w-5xl mx-auto px-1 sm:px-4 pt-1 sm:pt-2 sm:gap-3">
+        {/* Live 3D Character Podium Showcase (shrinks cleanly on shorter screens) */}
         <section
           aria-label="Character Showcase"
-          className="relative w-full max-w-xl flex-1 min-h-0 flex flex-col items-center justify-end"
+          className="menu-stage-col relative max-w-xl"
         >
-          <div className="w-full flex-1 flex items-center justify-between min-h-0">
+          <div className="menu-stage-arrows w-full flex-1 flex items-center justify-between min-h-0">
             <button
               type="button"
               onClick={() => handleCycle(-1)}
               aria-label="Previous character"
-              className="pointer-events-auto z-20 inline-flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-full text-on-surface border border-outline-variant hover:border-primary hover:text-primary active:scale-95 transition-transform duration-100 ease-out cursor-pointer shadow-lg shrink-0"
+              className="menu-arrow-btn pointer-events-auto z-20 inline-flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 rounded-full text-on-surface border border-outline-variant hover:border-primary hover:text-primary active:scale-95 transition-transform duration-100 ease-out cursor-pointer shadow-lg shrink-0"
               style={{ backgroundColor: 'rgba(22, 36, 30, 0.84)' }}
             >
               <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
             </button>
 
             {/* Open viewport window showing the live rotating rigged 3D character */}
-            <div className="flex-1 h-full flex flex-col items-center justify-center px-3" aria-live="polite">
+            <div className="flex-1 h-full min-h-0 flex flex-col items-center justify-center px-2" aria-live="polite">
               {modelStatus === 'loading' && (
                 <div
-                  className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full border border-outline-variant/80 text-xs font-label font-semibold text-on-surface shadow-lg"
+                  className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-outline-variant/80 text-xs font-label font-semibold text-on-surface shadow-lg"
                   style={{ backgroundColor: 'rgba(18, 26, 21, 0.88)' }}
                 >
                   <span
@@ -178,7 +207,7 @@ export function TitleScreen({
               )}
               {modelStatus === 'error' && (
                 <div
-                  className="inline-flex items-center px-4 py-2 rounded-full border border-outline-variant/80 text-xs font-label font-semibold text-on-surface-variant shadow-lg"
+                  className="inline-flex items-center px-3.5 py-1.5 rounded-full border border-outline-variant/80 text-xs font-label font-semibold text-on-surface-variant shadow-lg"
                   style={{ backgroundColor: 'rgba(18, 26, 21, 0.88)' }}
                 >
                   <span>Unable to load 3D model</span>
@@ -190,24 +219,24 @@ export function TitleScreen({
               type="button"
               onClick={() => handleCycle(1)}
               aria-label="Next character"
-              className="pointer-events-auto z-20 inline-flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-full text-on-surface border border-outline-variant hover:border-primary hover:text-primary active:scale-95 transition-transform duration-100 ease-out cursor-pointer shadow-lg shrink-0"
+              className="menu-arrow-btn pointer-events-auto z-20 inline-flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 rounded-full text-on-surface border border-outline-variant hover:border-primary hover:text-primary active:scale-95 transition-transform duration-100 ease-out cursor-pointer shadow-lg shrink-0"
               style={{ backgroundColor: 'rgba(22, 36, 30, 0.84)' }}
             >
               <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
             </button>
           </div>
 
-          {/* Crisp active hero caption underneath podium */}
-          <div className="mb-1 flex flex-col items-center gap-1.5">
+          {/* Active hero caption */}
+          <div className="menu-stage-caption shrink-0 mt-1 flex items-center justify-center">
             <div
-              className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-outline-variant/80 shadow-md"
+              className="inline-flex items-center gap-1.5 sm:gap-2 px-3 py-0.5 sm:py-1 rounded-full border border-outline-variant/80 shadow-md"
               style={{ backgroundColor: 'rgba(22, 36, 30, 0.86)' }}
             >
-              <span className="font-headline font-bold text-xs sm:text-sm tracking-[0.14em] text-primary">
+              <span className="font-headline font-bold text-[11px] sm:text-sm tracking-[0.14em] text-primary">
                 {activeChar.name}
               </span>
-              <span className="text-outline-variant text-xs">•</span>
-              <span className="font-label text-[11px] sm:text-xs text-on-surface-variant">
+              <span className="text-outline-variant text-[10px] sm:text-xs">•</span>
+              <span className="font-label text-[10px] sm:text-xs text-on-surface-variant">
                 {activeChar.role}
               </span>
               <span className="text-outline-variant text-xs hidden sm:inline">•</span>
@@ -222,100 +251,78 @@ export function TitleScreen({
           </div>
         </section>
 
-        {/* 3-Character Selector Dock */}
-        <section
-          aria-label="Select Explorer"
-          className="pointer-events-auto w-full max-w-2xl grid grid-cols-3 gap-2 sm:gap-4 items-stretch shrink-0"
-        >
-          {CHARACTERS.map((char) => {
-            const isSelected = char.id === selectedCharacter;
-            return (
-              <button
-                key={char.id}
-                type="button"
-                onClick={() => onSelectCharacter(char.id)}
-                className={`h-full rounded-xl p-2 sm:p-3 flex flex-col sm:flex-row items-center gap-1.5 sm:gap-3 cursor-pointer transition-transform duration-200 ease-out active:scale-[0.98] text-center sm:text-left ${
-                  isSelected
-                    ? 'border-2 border-primary ring-2 ring-primary/30 shadow-lg shadow-primary/20'
-                    : 'border border-outline-variant hover:border-outline'
-                }`}
-                style={{
-                  backgroundColor: isSelected
-                    ? 'rgba(22, 36, 30, 0.94)'
-                    : 'rgba(22, 36, 30, 0.84)',
-                }}
-              >
-                <div
-                  className={`w-12 h-12 sm:w-16 sm:h-16 shrink-0 rounded-lg overflow-hidden bg-surface-container-lowest border ${
-                    isSelected ? 'border-primary/60' : 'border-outline-variant'
-                  }`}
-                >
-                  <CharacterAvatar
-                    character={char}
-                    className="w-full h-full object-cover object-top"
-                  />
-                </div>
-                <div className="flex flex-col items-center sm:items-start gap-0.5 sm:gap-1 min-w-0">
-                  <span
-                    className={`font-headline font-bold text-sm sm:text-base tracking-wider whitespace-nowrap ${
-                      isSelected ? 'text-primary' : 'text-on-surface'
-                    }`}
-                  >
-                    {char.name}
-                  </span>
-                  <span className="font-label text-[11px] sm:text-xs text-on-surface-variant whitespace-nowrap">
-                    <span className="sm:hidden">{char.shortRole}</span>
-                    <span className="hidden sm:inline">{char.role}</span>
-                  </span>
-                  <span
-                    className={`inline-flex items-center px-2 py-0.5 rounded-full font-label font-semibold text-[10px] sm:text-xs tabular-nums whitespace-nowrap ${
-                      char.perkVariant === 'gold'
-                        ? 'bg-primary-container text-on-primary-container'
-                        : 'bg-secondary-container text-on-secondary-container'
-                    }`}
-                  >
-                    {char.perkLabel}
-                  </span>
-                </div>
-              </button>
-            );
-          })}
-        </section>
-
-        {/* Primary CTA + Mini-Strip */}
-        <footer className="pointer-events-auto w-full max-w-md flex flex-col items-center gap-2.5 sm:gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={onPlay}
-            className="w-full py-3.5 sm:py-4 px-6 rounded-xl bg-primary text-on-primary font-headline font-bold text-2xl sm:text-[28px] leading-tight tracking-[0.12em] border-b-4 border-primary-container play-bevel hover:brightness-110 active:translate-y-0.5 active:border-b-2 transition-transform duration-100 ease-out cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap min-h-[54px]"
+        {/* Bottom / Right Dock (shrink-0): Compact 3-Character Cards + Always-Visible PLAY Button */}
+        <div className="menu-dock-col pointer-events-auto sm:gap-3 sm:pb-2">
+          <section
+            aria-label="Select Explorer"
+            className="menu-char-grid w-full max-w-2xl grid grid-cols-3 gap-2 sm:gap-3.5 items-stretch"
           >
-            <Play className="w-6 h-6 sm:w-7 sm:h-7 fill-current" aria-hidden="true" />
-            <span>PLAY</span>
-          </button>
+            {CHARACTERS.map((char) => {
+              const isSelected = char.id === selectedCharacter;
+              return (
+                <button
+                  key={char.id}
+                  type="button"
+                  onClick={() => onSelectCharacter(char.id)}
+                  className={`menu-char-card h-full rounded-xl p-1.5 sm:p-3 flex flex-col sm:flex-row items-center gap-1 sm:gap-3 cursor-pointer transition-transform duration-200 ease-out active:scale-[0.98] text-center sm:text-left ${
+                    isSelected
+                      ? 'border-2 border-primary ring-2 ring-primary/30 shadow-lg shadow-primary/20'
+                      : 'border border-outline-variant hover:border-outline'
+                  }`}
+                  style={{
+                    backgroundColor: isSelected
+                      ? 'rgba(22, 36, 30, 0.94)'
+                      : 'rgba(22, 36, 30, 0.84)',
+                  }}
+                >
+                  <div
+                    className={`menu-char-avatar w-10 h-10 sm:w-14 sm:h-14 shrink-0 rounded-lg overflow-hidden bg-surface-container-lowest border ${
+                      isSelected ? 'border-primary/60' : 'border-outline-variant'
+                    }`}
+                  >
+                    <CharacterAvatar
+                      character={char}
+                      className="w-full h-full object-cover object-top"
+                    />
+                  </div>
+                  <div className="menu-char-info flex flex-col items-center sm:items-start gap-0.5 min-w-0">
+                    <span
+                      className={`menu-char-name font-headline font-bold text-xs sm:text-base tracking-wider whitespace-nowrap ${
+                        isSelected ? 'text-primary' : 'text-on-surface'
+                      }`}
+                    >
+                      {char.name}
+                    </span>
+                    <span className="menu-char-role font-label text-[10px] sm:text-xs text-on-surface-variant whitespace-nowrap">
+                      <span className="sm:hidden">{char.shortRole}</span>
+                      <span className="hidden sm:inline">{char.role}</span>
+                    </span>
+                    <span
+                      className={`menu-char-perk inline-flex items-center px-1.5 sm:px-2 py-0.5 rounded-full font-label font-semibold text-[9px] sm:text-xs tabular-nums whitespace-nowrap ${
+                        char.perkVariant === 'gold'
+                          ? 'bg-primary-container text-on-primary-container'
+                          : 'bg-secondary-container text-on-secondary-container'
+                      }`}
+                    >
+                      {char.perkLabel}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </section>
 
-          <div className="w-full sm:w-auto flex items-center justify-center gap-3">
+          <footer className="w-full max-w-md flex flex-col items-center shrink-0">
             <button
               type="button"
-              onClick={() => onOpenModal('controls')}
-              className="flex-1 sm:flex-initial min-h-[44px] inline-flex items-center justify-center gap-1.5 sm:gap-2 px-4 py-2 rounded-full text-on-surface border border-outline-variant hover:border-secondary active:scale-95 transition-transform duration-100 ease-out cursor-pointer whitespace-nowrap"
-              style={{ backgroundColor: 'rgba(22, 36, 30, 0.88)' }}
+              onClick={onPlay}
+              className="menu-play-btn w-full min-h-[48px] sm:min-h-[54px] py-2.5 sm:py-3.5 px-6 rounded-xl bg-primary text-on-primary font-headline font-bold text-2xl sm:text-[28px] leading-tight tracking-[0.12em] border-b-4 border-primary-container play-bevel hover:brightness-110 active:translate-y-0.5 active:border-b-2 transition-transform duration-100 ease-out cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap"
             >
-              <Keyboard className="w-4 h-4 text-secondary hidden sm:inline" aria-hidden="true" />
-              <Smartphone className="w-4 h-4 text-on-surface-variant" aria-hidden="true" />
-              <span className="font-label font-semibold text-xs tracking-wider">CONTROLS</span>
+              <Play className="w-5 h-5 sm:w-7 sm:h-7 fill-current" aria-hidden="true" />
+              <span>PLAY</span>
             </button>
-
-            <button
-              type="button"
-              onClick={() => onOpenModal('powerups')}
-              className="flex-1 sm:flex-initial min-h-[44px] inline-flex items-center justify-center gap-1.5 sm:gap-2 px-4 py-2 rounded-full text-on-surface border border-outline-variant hover:border-primary active:scale-95 transition-transform duration-100 ease-out cursor-pointer whitespace-nowrap"
-              style={{ backgroundColor: 'rgba(22, 36, 30, 0.88)' }}
-            >
-              <Zap className="w-4 h-4 text-primary fill-current" aria-hidden="true" />
-              <span className="font-label font-semibold text-xs tracking-wider">POWER-UPS</span>
-            </button>
-          </div>
-        </footer>
+          </footer>
+        </div>
       </main>
     </div>
   );

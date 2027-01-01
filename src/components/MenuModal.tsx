@@ -51,7 +51,7 @@ export function MenuModal({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end sm:items-center justify-center p-4 sm:p-6"
+      className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-4 sm:p-6"
       style={{ backgroundColor: 'rgba(11, 19, 16, 0.8)' }}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();

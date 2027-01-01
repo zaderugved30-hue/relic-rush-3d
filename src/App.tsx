@@ -256,35 +256,34 @@ export default function App() {
 
   return (
     <div
-      className="relative w-screen h-screen overflow-hidden bg-surface"
-      style={{ touchAction: 'none' }}
+      className="relative w-full h-[100dvh] app-dvh overflow-hidden bg-surface"
+      style={{ touchAction: screen === 'playing' ? 'none' : 'manipulation' }}
     >
       {/* Isolated Live 3D WebGL Temple Runner Canvas */}
       <div
         ref={canvasMountRef}
         className="absolute inset-0 z-0 w-full h-full"
+        style={{ touchAction: 'none' }}
         aria-hidden="true"
       />
 
       {/* Title Screen */}
       {screen === 'menu' && (
-        <div className="relative z-10 w-full h-full">
-          <TitleScreen
-            highScore={save.highScore}
-            totalRelics={save.totalRelics}
-            selectedCharacter={save.selectedCharacter}
-            soundEnabled={save.settings.soundEnabled}
-            modelStatus={modelStatuses[save.selectedCharacter] ?? 'loading'}
-            onSelectCharacter={handleSelectCharacter}
-            onToggleSound={handleToggleSound}
-            onOpenModal={(key) => {
-              templeAudio.unlock();
-              templeAudio.playClick();
-              setActiveModal(key);
-            }}
-            onPlay={handleStartRun}
-          />
-        </div>
+        <TitleScreen
+          highScore={save.highScore}
+          totalRelics={save.totalRelics}
+          selectedCharacter={save.selectedCharacter}
+          soundEnabled={save.settings.soundEnabled}
+          modelStatus={modelStatuses[save.selectedCharacter] ?? 'loading'}
+          onSelectCharacter={handleSelectCharacter}
+          onToggleSound={handleToggleSound}
+          onOpenModal={(key) => {
+            templeAudio.unlock();
+            templeAudio.playClick();
+            setActiveModal(key);
+          }}
+          onPlay={handleStartRun}
+        />
       )}
 
       {/* Active Gameplay / Pause HUD */}
