@@ -1,4 +1,4 @@
-import { Award, Coins, Flame, Home, RotateCcw, Zap } from 'lucide-react';
+import { Award, Coins, Flame, Home, RotateCcw, ShoppingBag, Zap } from 'lucide-react';
 import { CHARACTERS, CharacterId, RunSummary } from '../game/types';
 
 interface GameOverModalProps {
@@ -6,6 +6,7 @@ interface GameOverModalProps {
   selectedCharacter: CharacterId;
   onSelectCharacter: (id: CharacterId) => void;
   onPlayAgain: () => void;
+  onOpenStore: () => void;
   onMainMenu: () => void;
 }
 
@@ -14,6 +15,7 @@ export function GameOverModal({
   selectedCharacter,
   onSelectCharacter,
   onPlayAgain,
+  onOpenStore,
   onMainMenu,
 }: GameOverModalProps) {
   return (
@@ -167,20 +169,29 @@ export function GameOverModal({
           </section>
 
           {/* Action Buttons */}
-          <footer className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 pt-1">
+          <footer className="grid grid-cols-2 gap-2.5 pt-1">
             <button
               type="button"
               onClick={onMainMenu}
-              className="order-2 sm:order-1 py-3 px-5 rounded-xl bg-surface-container-low text-on-surface font-headline font-bold text-sm sm:text-base tracking-wider border border-outline hover:border-primary hover:text-primary active:scale-95 transition-transform duration-100 ease-out cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap"
+              className="py-2.5 px-4 rounded-xl bg-surface-container-low text-on-surface font-headline font-bold text-xs sm:text-sm tracking-wider border border-outline hover:border-primary hover:text-primary active:scale-95 transition-transform duration-100 ease-out cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
-              <Home className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
+              <Home className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>MAIN MENU</span>
             </button>
 
             <button
               type="button"
+              onClick={onOpenStore}
+              className="py-2.5 px-4 rounded-xl bg-surface-container-low text-primary font-headline font-bold text-xs sm:text-sm tracking-wider border border-primary/70 hover:bg-primary hover:text-on-primary active:scale-95 transition-colors duration-150 cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap"
+            >
+              <ShoppingBag className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>STORE</span>
+            </button>
+
+            <button
+              type="button"
               onClick={onPlayAgain}
-              className="order-1 sm:order-2 py-3 px-5 rounded-xl bg-primary text-on-primary font-headline font-bold text-base sm:text-base tracking-wider border-b-4 border-primary-container play-bevel hover:brightness-110 active:translate-y-0.5 active:border-b-2 transition-transform duration-100 ease-out cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap"
+              className="col-span-2 py-3 px-5 rounded-xl bg-primary text-on-primary font-headline font-bold text-base tracking-wider border-b-4 border-primary-container play-bevel hover:brightness-110 active:translate-y-0.5 active:border-b-2 transition-transform duration-100 ease-out cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap"
             >
               <RotateCcw className="w-5 h-5" aria-hidden="true" />
               <span>PLAY AGAIN</span>

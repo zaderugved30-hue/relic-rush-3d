@@ -2,17 +2,37 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { GameHUD } from './components/GameHUD';
 import { GameOverModal } from './components/GameOverModal';
 import { MenuModal } from './components/MenuModal';
+import { RelicStore } from './components/RelicStore';
+import { RevivePrompt } from './components/RevivePrompt';
 import { MenuModalKey, TitleScreen } from './components/TitleScreen';
 import { templeAudio } from './game/audio';
 import { ModelLoadStatus } from './game/characterRig';
 import { RelicRushEngine } from './game/runnerEngine';
-import { loadSaveData, updateSettingsSave, writeSaveData } from './game/storage';
+import {
+  addRelicsToSave,
+  buyAndEquipCosmetic,
+  buyConsumableItem,
+  buyPowerUpUpgrade,
+  consumeConsumableItem,
+  equipCharacterLoadout,
+  loadSaveData,
+  updateSettingsSave,
+  writeSaveData,
+} from './game/storage';
+import {
+  CharacterLoadout,
+  ConsumableId,
+  GearId,
+  OutfitId,
+  TrailId,
+} from './game/storeCatalog';
 import {
   CharacterId,
   GameScreen,
   GameSettings,
   HudSnapshot,
   PlayerSaveData,
+  PowerUpType,
   RunSummary,
 } from './game/types';
 
@@ -31,6 +51,12 @@ export default function App() {
   const [save, setSave] = useState<PlayerSaveData>(() => loadSaveData());
   const [screen, setScreen] = useState<GameScreen>('menu');
   const [activeModal, setActiveModal] = useState<MenuModalKey>(null);
+  const [storeOpen, setStoreOpen] = useState(false);
+  const [storeReturnScreen, setStoreReturnScreen] = useState<'menu' | 'gameover'>('menu');
+  const [previewLoadout, setPreviewLoadout] = useState<CharacterLoadout>(
+    () => loadSaveData().equippedLoadout[loadSaveData().selectedCharacter],
+  );
+  const [reviveOpen, setReviveOpen] = useState(false);
   const [hud, setHud] = useState<HudSnapshot>(INITIAL_HUD);
   const [lastSummary, setLastSummary] = useState<RunSummary | null>(null);
   const [modelStatuses, setModelStatuses] = useState<Partial<Record<CharacterId, ModelLoadStatus>>>({
@@ -50,12 +76,27 @@ export default function App() {
   keybindRef.current = save.settings.keybindPreset;
   saveRef.current = save;
 
+  // Keep preview synced to selected hero's equipped loadout whenever store is closed
+  useEffect(() => {
+    if (!storeOpen) {
+      const equipped = save.equippedLoadout[save.selectedCharacter];
+      setPreviewLoadout(equipped);
+      engineRef.current?.setLoadoutPreview(equipped);
+    }
+  }, [save.selectedCharacter, save.equippedLoadout, storeOpen]);
+
+  // Keep engine synced with permanent power-up levels and consumables
+  useEffect(() => {
+    engineRef.current?.setStoreConfig(save.powerUpLevels, save.consumables);
+  }, [save.powerUpLevels, save.consumables]);
+
   // Initialize Three.js runner engine once inside isolated container
   useEffect(() => {
     const mountEl = canvasMountRef.current;
     if (!mountEl) return;
 
     templeAudio.setEnabled(saveRef.current.settings.soundEnabled);
+    const initialSave = saveRef.current;
 
     const engine = new RelicRushEngine(
       mountEl,
@@ -64,28 +105,38 @@ export default function App() {
           setHud(snapshot);
         },
         onGameOver: (summary) => {
+          setReviveOpen(false);
           setLastSummary(summary);
           setScreen('gameover');
           setSave((prev) => {
+            const withRelics = addRelicsToSave(prev, summary.relics);
             const next: PlayerSaveData = {
-              ...prev,
-              highScore: Math.max(prev.highScore, summary.score),
-              totalRelics: prev.totalRelics + summary.relics,
+              ...withRelics,
+              highScore: Math.max(withRelics.highScore, summary.score),
             };
             writeSaveData(next);
             return next;
           });
         },
+        onRevivePrompt: () => {
+          setReviveOpen(true);
+        },
+        onConsumableUsed: (id: ConsumableId) => {
+          setSave((prev) => consumeConsumableItem(prev, id));
+        },
         onModelStatusChange: (charId, status) => {
           setModelStatuses((prev) => ({ ...prev, [charId]: status }));
         },
       },
-      saveRef.current.selectedCharacter,
-      saveRef.current.highScore,
+      initialSave.selectedCharacter,
+      initialSave.highScore,
+      initialSave.equippedLoadout[initialSave.selectedCharacter],
+      initialSave.powerUpLevels,
+      initialSave.consumables,
     );
 
-    engine.setGraphicsQuality(saveRef.current.settings.graphicsQuality);
-    engine.setHapticsEnabled(saveRef.current.settings.hapticsEnabled);
+    engine.setGraphicsQuality(initialSave.settings.graphicsQuality);
+    engine.setHapticsEnabled(initialSave.settings.hapticsEnabled);
     engineRef.current = engine;
 
     return () => {
@@ -103,11 +154,116 @@ export default function App() {
     templeAudio.unlock();
     templeAudio.playClick();
     setActiveModal(null);
+    setStoreOpen(false);
+    setReviveOpen(false);
+    engineRef.current?.setStoreOpen(false);
+    // Revert any unpurchased preview before launching a run
+    const curSave = saveRef.current;
+    engineRef.current?.setLoadoutPreview(curSave.equippedLoadout[curSave.selectedCharacter]);
     setHud(INITIAL_HUD);
     setLastSummary(null);
-    engineRef.current?.setHighScoreReference(saveRef.current.highScore);
+    engineRef.current?.setHighScoreReference(curSave.highScore);
+    engineRef.current?.setStoreConfig(curSave.powerUpLevels, curSave.consumables);
     engineRef.current?.startRun();
     setScreen('playing');
+  }, []);
+
+  const handleOpenStore = useCallback((origin: 'menu' | 'gameover') => {
+    templeAudio.unlock();
+    templeAudio.playClick();
+    setActiveModal(null);
+    setStoreReturnScreen(origin);
+    const curSave = saveRef.current;
+    const equipped = curSave.equippedLoadout[curSave.selectedCharacter];
+    setPreviewLoadout(equipped);
+    if (origin === 'gameover') {
+      engineRef.current?.returnToMenu();
+      setScreen('menu');
+    }
+    engineRef.current?.setLoadoutPreview(equipped);
+    engineRef.current?.setStoreOpen(true);
+    setStoreOpen(true);
+  }, []);
+
+  const handleCloseStore = useCallback(() => {
+    templeAudio.playClick();
+    const curSave = saveRef.current;
+    const equipped = curSave.equippedLoadout[curSave.selectedCharacter];
+    // Revert unsaved 3D try-on preview back to equipped items
+    setPreviewLoadout(equipped);
+    engineRef.current?.setLoadoutPreview(equipped);
+    engineRef.current?.setStoreOpen(false);
+    setStoreOpen(false);
+    if (storeReturnScreen === 'gameover' && lastSummary) {
+      setScreen('gameover');
+    }
+  }, [lastSummary, storeReturnScreen]);
+
+  const handlePreviewChange = useCallback((patch: Partial<CharacterLoadout>) => {
+    setPreviewLoadout((prev) => {
+      const next = { ...prev, ...patch };
+      engineRef.current?.setLoadoutPreview(next);
+      return next;
+    });
+  }, []);
+
+  const handleEquipCosmetic = useCallback(
+    (category: 'outfit' | 'gear' | 'trail', itemId: OutfitId | GearId | TrailId) => {
+      const patch: Partial<CharacterLoadout> =
+        category === 'outfit'
+          ? { outfitId: itemId as OutfitId }
+          : category === 'gear'
+          ? { gearId: itemId as GearId }
+          : { trailId: itemId as TrailId };
+      setSave((prev) => {
+        const next = equipCharacterLoadout(prev, prev.selectedCharacter, patch);
+        const updatedLoadout = next.equippedLoadout[next.selectedCharacter];
+        setPreviewLoadout(updatedLoadout);
+        engineRef.current?.setLoadoutPreview(updatedLoadout);
+        return next;
+      });
+    },
+    [],
+  );
+
+  const handleBuyCosmetic = useCallback(
+    (category: 'outfit' | 'gear' | 'trail', itemId: OutfitId | GearId | TrailId): boolean => {
+      const cur = saveRef.current;
+      const next = buyAndEquipCosmetic(cur, cur.selectedCharacter, category, itemId);
+      if (!next) return false;
+      setSave(next);
+      const updatedLoadout = next.equippedLoadout[next.selectedCharacter];
+      setPreviewLoadout(updatedLoadout);
+      engineRef.current?.setLoadoutPreview(updatedLoadout);
+      return true;
+    },
+    [],
+  );
+
+  const handleBuyUpgrade = useCallback((type: PowerUpType): boolean => {
+    const next = buyPowerUpUpgrade(saveRef.current, type);
+    if (!next) return false;
+    setSave(next);
+    engineRef.current?.setStoreConfig(next.powerUpLevels, next.consumables);
+    return true;
+  }, []);
+
+  const handleBuyConsumable = useCallback((id: ConsumableId): boolean => {
+    const next = buyConsumableItem(saveRef.current, id);
+    if (!next) return false;
+    setSave(next);
+    engineRef.current?.setStoreConfig(next.powerUpLevels, next.consumables);
+    return true;
+  }, []);
+
+  const handleRevive = useCallback(() => {
+    setReviveOpen(false);
+    engineRef.current?.reviveFromAnkh();
+  }, []);
+
+  const handleDeclineRevive = useCallback(() => {
+    setReviveOpen(false);
+    engineRef.current?.declineRevive();
   }, []);
 
   const handlePause = useCallback(() => {
@@ -124,6 +280,9 @@ export default function App() {
 
   const handleReturnToMenu = useCallback(() => {
     templeAudio.playClick();
+    setStoreOpen(false);
+    setReviveOpen(false);
+    engineRef.current?.setStoreOpen(false);
     engineRef.current?.returnToMenu();
     setScreen('menu');
     setActiveModal(null);
@@ -132,7 +291,10 @@ export default function App() {
   const handleSelectCharacter = useCallback((id: CharacterId) => {
     templeAudio.unlock();
     templeAudio.playClick();
-    engineRef.current?.setCharacter(id);
+    const curSave = saveRef.current;
+    const heroLoadout = curSave.equippedLoadout[id];
+    engineRef.current?.setCharacter(id, heroLoadout);
+    setPreviewLoadout(heroLoadout);
     setSave((prev) => {
       const next: PlayerSaveData = { ...prev, selectedCharacter: id };
       writeSaveData(next);
@@ -271,10 +433,11 @@ export default function App() {
       {screen === 'menu' && (
         <TitleScreen
           highScore={save.highScore}
-          totalRelics={save.totalRelics}
+          totalRelics={save.goldRelics}
           selectedCharacter={save.selectedCharacter}
           soundEnabled={save.settings.soundEnabled}
           modelStatus={modelStatuses[save.selectedCharacter] ?? 'loading'}
+          storeOpen={storeOpen}
           onSelectCharacter={handleSelectCharacter}
           onToggleSound={handleToggleSound}
           onOpenModal={(key) => {
@@ -282,6 +445,7 @@ export default function App() {
             templeAudio.playClick();
             setActiveModal(key);
           }}
+          onOpenStore={() => handleOpenStore('menu')}
           onPlay={handleStartRun}
         />
       )}
@@ -301,13 +465,38 @@ export default function App() {
       )}
 
       {/* Game Over Screen */}
-      {screen === 'gameover' && lastSummary && (
+      {screen === 'gameover' && lastSummary && !storeOpen && (
         <GameOverModal
           summary={lastSummary}
           selectedCharacter={save.selectedCharacter}
           onSelectCharacter={handleSelectCharacter}
           onPlayAgain={handleStartRun}
+          onOpenStore={() => handleOpenStore('gameover')}
           onMainMenu={handleReturnToMenu}
+        />
+      )}
+
+      {/* Revive Ankh 5-Second Crash Prompt */}
+      {reviveOpen && (
+        <RevivePrompt
+          ankhCount={save.consumables.revive_ankh ?? 0}
+          onRevive={handleRevive}
+          onSkip={handleDeclineRevive}
+        />
+      )}
+
+      {/* Relic Store Bottom-Sheet / Desktop Side Panel */}
+      {storeOpen && (
+        <RelicStore
+          save={save}
+          selectedCharacter={save.selectedCharacter}
+          previewLoadout={previewLoadout}
+          onPreviewChange={handlePreviewChange}
+          onEquipCosmetic={handleEquipCosmetic}
+          onBuyCosmetic={handleBuyCosmetic}
+          onBuyUpgrade={handleBuyUpgrade}
+          onBuyConsumable={handleBuyConsumable}
+          onClose={handleCloseStore}
         />
       )}
 

@@ -17,6 +17,8 @@ import {
 } from './textures';
 import {
   applyCharacterAnimation,
+  applyGearToRig,
+  applyOutfitToRig,
   buildTemplePodium,
   CharacterRigHandle,
   createEmptyCharacterRig,
@@ -37,9 +39,18 @@ import {
   SLIDE_DURATION,
   SPEED_STEP_TRANSITION_SEC,
 } from './physics';
+import {
+  CharacterLoadout,
+  ConsumableId,
+  createDefaultConsumables,
+  createDefaultPowerUpLevels,
+  DEFAULT_LOADOUT,
+  getPowerUpLevelBonusSec,
+  TRAIL_MAP,
+} from './storeCatalog';
 import { deleteStoredModel, saveStoredModel } from './modelStore';
 
-type EngineMode = 'menu' | 'playing' | 'paused' | 'gameover';
+type EngineMode = 'menu' | 'playing' | 'paused' | 'revive_prompt' | 'gameover';
 
 type ObstacleKind = 'low_log' | 'low_stone' | 'vine_arch' | 'broken_pillar' | 'temple_gap';
 
@@ -135,6 +146,8 @@ export interface EngineCallbacks {
   onHudUpdate: (snapshot: HudSnapshot) => void;
   onGameOver: (summary: RunSummary) => void;
   onModelStatusChange?: (charId: CharacterId, status: ModelLoadStatus, sourceLabel?: string) => void;
+  onRevivePrompt?: () => void;
+  onConsumableUsed?: (id: ConsumableId) => void;
 }
 
 export class RelicRushEngine {
@@ -150,6 +163,12 @@ export class RelicRushEngine {
   private mode: EngineMode = 'menu';
   private characterId: CharacterId = 'kael';
   private hapticsEnabled = true;
+  private storeOpen = false;
+  private activeLoadout: CharacterLoadout = { ...DEFAULT_LOADOUT };
+  private powerUpLevels: Record<PowerUpType, number> = createDefaultPowerUpLevels();
+  private consumables: Record<ConsumableId, number> = createDefaultConsumables();
+  private usedReviveThisRun = false;
+  private pendingGapCrash = false;
 
   private frameId = 0;
   private isDisposed = false;
@@ -174,6 +193,7 @@ export class RelicRushEngine {
   private landingCompression = 0;
   private crashElapsed = 0;
   private dustAccum = 0;
+  private trailAccum = 0;
   private fallingInGap = false;
   private slideTimer = 0;
   private invulnTimer = 0;
@@ -273,11 +293,17 @@ export class RelicRushEngine {
     callbacks: EngineCallbacks,
     initialCharacter: CharacterId,
     initialHighScore: number,
+    initialLoadout?: CharacterLoadout,
+    initialPowerUpLevels?: Record<PowerUpType, number>,
+    initialConsumables?: Record<ConsumableId, number>,
   ) {
     this.container = container;
     this.callbacks = callbacks;
     this.characterId = initialCharacter;
     this.highScoreRef = initialHighScore;
+    if (initialLoadout) this.activeLoadout = { ...initialLoadout };
+    if (initialPowerUpLevels) this.powerUpLevels = { ...initialPowerUpLevels };
+    if (initialConsumables) this.consumables = { ...initialConsumables };
     this.isSoftwareGl = detectSoftwareWebGL();
 
     this.scene = new THREE.Scene();
@@ -1473,7 +1499,13 @@ export class RelicRushEngine {
     const seq = ++this.modelLoadSeq;
     this.callbacks.onModelStatusChange?.(id, 'loading');
     try {
-      const loaded = await loadCharacterRig(id, this.isSoftwareGl, this.textures, override);
+      const loaded = await loadCharacterRig(
+        id,
+        this.isSoftwareGl,
+        this.textures,
+        override,
+        this.activeLoadout,
+      );
       if (this.isDisposed || seq !== this.modelLoadSeq || this.characterId !== id) {
         loaded.dispose();
         return false;
@@ -1542,8 +1574,14 @@ export class RelicRushEngine {
   }
 
   // Public API for React UI
-  public setCharacter(id: CharacterId): void {
-    if (this.characterId === id) return;
+  public setCharacter(id: CharacterId, loadout?: CharacterLoadout): void {
+    if (loadout) {
+      this.activeLoadout = { ...loadout };
+    }
+    if (this.characterId === id) {
+      if (loadout) this.setLoadoutPreview(loadout);
+      return;
+    }
     this.characterId = id;
     const oldPos = this.rig.root.position.clone();
     const oldRot = this.rig.root.rotation.clone();
@@ -1558,6 +1596,43 @@ export class RelicRushEngine {
       const burstColor = id === 'zara' ? 0x10b981 : 0xf5b82e;
       this.emitBurst(oldPos.x, oldPos.y + 1.1, oldPos.z, burstColor, 14, 0.9);
     }
+  }
+
+  public setLoadoutPreview(loadout: CharacterLoadout): void {
+    const trailChanged = loadout.trailId !== this.activeLoadout.trailId;
+    const outfitChanged = loadout.outfitId !== this.activeLoadout.outfitId;
+    const gearChanged = loadout.gearId !== this.activeLoadout.gearId;
+    this.activeLoadout = { ...loadout };
+
+    if (this.rig.isLoaded) {
+      if (outfitChanged || this.rig.currentOutfitId !== loadout.outfitId) {
+        applyOutfitToRig(this.rig, loadout.outfitId);
+      }
+      if (gearChanged || this.rig.currentGearId !== loadout.gearId) {
+        applyGearToRig(this.rig, loadout.gearId, this.textures, this.isSoftwareGl);
+      }
+    }
+
+    if (this.mode === 'menu' && (outfitChanged || gearChanged)) {
+      this.emitBurst(0, 1.35, 0.1, 0xf5b82e, 10, 0.72);
+    }
+    if (this.mode === 'menu' && trailChanged) {
+      const t = TRAIL_MAP[loadout.trailId];
+      this.emitTrailParticle(0, 0.65, -0.15, t.particleHex, t.scale * 1.2, t.riseSpeed);
+      this.emitBurst(0, 0.65, -0.15, t.secondaryHex, 10, 0.65);
+    }
+  }
+
+  public setStoreOpen(open: boolean): void {
+    this.storeOpen = open;
+  }
+
+  public setStoreConfig(
+    levels: Record<PowerUpType, number>,
+    consumables: Record<ConsumableId, number>,
+  ): void {
+    this.powerUpLevels = { ...levels };
+    this.consumables = { ...consumables };
   }
 
   public setHighScoreReference(highScore: number): void {
@@ -1599,7 +1674,10 @@ export class RelicRushEngine {
     this.landingCompression = 0;
     this.crashElapsed = 0;
     this.dustAccum = 0;
+    this.trailAccum = 0;
     this.fallingInGap = false;
+    this.usedReviveThisRun = false;
+    this.pendingGapCrash = false;
     this.slideTimer = 0;
     this.invulnTimer = 0;
     this.speed = BASE_SPEED;
@@ -1629,6 +1707,19 @@ export class RelicRushEngine {
     this.rig.pivot.visible = true;
     this.rig.pivot.position.set(0, 0, 0);
     this.rig.pivot.rotation.set(0, 0, 0);
+
+    // Apply owned start-of-run consumables cleanly
+    if ((this.consumables.start_shield ?? 0) > 0) {
+      this.consumables.start_shield = Math.max(0, this.consumables.start_shield - 1);
+      this.callbacks.onConsumableUsed?.('start_shield');
+      this.activatePowerUp('shield');
+    }
+    if ((this.consumables.head_start_dash ?? 0) > 0) {
+      this.consumables.head_start_dash = Math.max(0, this.consumables.head_start_dash - 1);
+      this.callbacks.onConsumableUsed?.('head_start_dash');
+      this.activatePowerUp('dash');
+    }
+
     this.emitHud();
   }
 
@@ -1701,10 +1792,39 @@ export class RelicRushEngine {
     this.triggerHaptic(16);
   }
 
+  private emitTrailParticle(
+    x: number,
+    y: number,
+    z: number,
+    colorHex: number,
+    scale: number,
+    riseSpeed: number,
+  ): void {
+    const mat = new THREE.SpriteMaterial({
+      map: this.textures.sparkSprite,
+      color: colorHex,
+      transparent: true,
+      opacity: 0.9,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const sprite = new THREE.Sprite(mat);
+    sprite.position.set(x, y, z);
+    sprite.scale.set(scale, scale, 1);
+    const vel = new THREE.Vector3(
+      (Math.random() - 0.5) * 1.1,
+      riseSpeed + Math.random() * 0.55,
+      this.mode === 'playing' ? this.speed * 0.25 : 0.8,
+    );
+    this.scene.add(sprite);
+    this.particles.push({ sprite, vel, life: 0, maxLife: 0.45 + Math.random() * 0.22 });
+  }
+
   private activatePowerUp(type: PowerUpType): void {
     const cfg = CHARACTER_MAP[this.characterId];
     const meta = POWER_UP_META[type];
-    let dur = meta.baseDuration;
+    const levelBonus = getPowerUpLevelBonusSec(this.powerUpLevels[type] ?? 1);
+    let dur = meta.baseDuration + levelBonus;
     if (type === 'magnet') dur = Math.round(dur * cfg.magnetDurationBonus);
     if (type === 'shield') dur = dur + cfg.shieldDurationBonus;
 
@@ -1717,10 +1837,80 @@ export class RelicRushEngine {
     const labelMap: Record<PowerUpType, string> = {
       magnet: `RELIC MAGNET ACTIVE (${dur}s)`,
       shield: `STONE SHIELD ACTIVE (${dur}s)`,
-      dash: `TEMPLE DASH ACTIVE!`,
+      dash: `TEMPLE DASH ACTIVE! (${dur}s)`,
       double: `2X MULTIPLIER ACTIVE (${dur}s)`,
     };
     this.showToast(labelMap[type], tone, 2.2);
+  }
+
+  public reviveFromAnkh(): void {
+    if (this.mode !== 'revive_prompt') return;
+    this.usedReviveThisRun = true;
+    this.consumables.revive_ankh = Math.max(0, (this.consumables.revive_ankh ?? 0) - 1);
+    this.callbacks.onConsumableUsed?.('revive_ankh');
+
+    this.mode = 'playing';
+    this.fallingInGap = false;
+    this.pendingGapCrash = false;
+    this.playerY = 0;
+    this.playerVy = 0;
+    this.isGrounded = true;
+    this.wasGrounded = true;
+    this.invulnTimer = 2.6;
+    this.lastTimestamp = 0;
+
+    // Clear nearby obstacles so the revival never double-hits
+    for (const obs of this.obstaclePool) {
+      if (obs.active && obs.z > -12 && obs.z < 5) {
+        obs.active = false;
+        obs.hit = false;
+        obs.group.visible = false;
+      }
+    }
+
+    this.rig.pivot.position.set(0, 0, 0);
+    this.rig.pivot.rotation.set(0, 0, 0);
+    this.emitBurst(this.playerX, 1.1, 0, 0x2cb8e6, 28, 1.6);
+    templeAudio.playPowerUp();
+    this.showToast('REVIVE ANKH ACTIVATED!', 'blue', 2.4);
+    this.emitHud();
+  }
+
+  public declineRevive(): void {
+    if (this.mode !== 'revive_prompt') return;
+    this.finalizeGameOver(this.pendingGapCrash);
+  }
+
+  private finalizeGameOver(isGap: boolean): void {
+    if (isGap) {
+      this.fallingInGap = true;
+      this.isGrounded = false;
+      this.playerVy = -6;
+    }
+
+    this.mode = 'gameover';
+    this.crashElapsed = 0;
+    this.shakeIntensity = 0.85;
+    templeAudio.playCrash();
+    this.triggerHaptic(85);
+    this.emitBurst(this.playerX, this.playerY + 1.0, 0, 0xff5449, 28, 1.45);
+
+    const finalScore = Math.floor(this.score);
+    const isNewBest = finalScore > this.highScoreRef;
+    const summary: RunSummary = {
+      score: finalScore,
+      distance: Math.floor(this.distance),
+      relics: this.relicsCollected,
+      topSpeed: Number(this.topSpeedMult.toFixed(1)),
+      highRiskRelics: this.highRiskRelics,
+      isNewBest,
+      previousBest: this.highScoreRef,
+      characterId: this.characterId,
+    };
+    if (isNewBest) {
+      this.highScoreRef = finalScore;
+    }
+    this.callbacks.onGameOver(summary);
   }
 
   private handleCrash(isGap = false, hitObstacle?: PooledObstacle): void {
@@ -1768,35 +1958,19 @@ export class RelicRushEngine {
       return;
     }
 
-    if (isGap) {
-      this.fallingInGap = true;
-      this.isGrounded = false;
-      this.playerVy = -6;
+    // Revive Ankh consumable triggers dramatic 5-second prompt before Game Over
+    if (!this.usedReviveThisRun && (this.consumables.revive_ankh ?? 0) > 0) {
+      this.mode = 'revive_prompt';
+      this.pendingGapCrash = isGap;
+      this.shakeIntensity = 0.55;
+      templeAudio.playCrash();
+      this.triggerHaptic(55);
+      this.emitBurst(this.playerX, this.playerY + 1.0, 0, 0x2cb8e6, 20, 1.3);
+      this.callbacks.onRevivePrompt?.();
+      return;
     }
 
-    this.mode = 'gameover';
-    this.crashElapsed = 0;
-    this.shakeIntensity = 0.85;
-    templeAudio.playCrash();
-    this.triggerHaptic(85);
-    this.emitBurst(this.playerX, this.playerY + 1.0, 0, 0xff5449, 28, 1.45);
-
-    const finalScore = Math.floor(this.score);
-    const isNewBest = finalScore > this.highScoreRef;
-    const summary: RunSummary = {
-      score: finalScore,
-      distance: Math.floor(this.distance),
-      relics: this.relicsCollected,
-      topSpeed: Number(this.topSpeedMult.toFixed(1)),
-      highRiskRelics: this.highRiskRelics,
-      isNewBest,
-      previousBest: this.highScoreRef,
-      characterId: this.characterId,
-    };
-    if (isNewBest) {
-      this.highScoreRef = finalScore;
-    }
-    this.callbacks.onGameOver(summary);
+    this.finalizeGameOver(isGap);
   }
 
   private emitHud(): void {
@@ -1886,18 +2060,45 @@ export class RelicRushEngine {
         dt,
       );
 
+      // Subtle ambient podium preview of equipped/previewed running trail while store is open
+      if (this.storeOpen && this.activeLoadout.trailId !== 'dust') {
+        const trail = TRAIL_MAP[this.activeLoadout.trailId];
+        this.trailAccum += dt;
+        if (this.trailAccum >= Math.max(0.11, trail.emitInterval * 1.4)) {
+          this.trailAccum = 0;
+          this.emitTrailParticle(
+            (Math.random() - 0.5) * 0.55,
+            0.55 + Math.random() * 0.25,
+            -0.25 + (Math.random() - 0.5) * 0.35,
+            Math.random() < 0.5 ? trail.particleHex : trail.secondaryHex,
+            trail.scale * 0.9,
+            trail.riseSpeed * 0.85,
+          );
+        }
+      }
+
       this.updateParticles(dt);
 
       const aspect = this.camera.aspect || 1.6;
       const portraitPullback = aspect < 0.9 ? (0.9 - aspect) * 5.2 : 0;
+      const isMobilePortrait = aspect < 1.0;
+      const storeCamY = this.storeOpen && isMobilePortrait ? 1.52 : 1.88;
+      const storeCamZ = this.storeOpen
+        ? isMobilePortrait
+          ? 7.8 + portraitPullback
+          : 6.85
+        : 7.1 + portraitPullback;
+      const storeLookX = this.storeOpen && !isMobilePortrait ? 1.25 : 0;
+      const storeLookY = this.storeOpen && isMobilePortrait ? -0.35 : 0.88;
+
       this.camera.fov = THREE.MathUtils.damp(this.camera.fov, 46, 8, dt);
       this.camera.updateProjectionMatrix();
       this.camera.position.set(
-        Math.sin(this.elapsed * 0.35) * 0.28,
-        1.88 + Math.cos(this.elapsed * 0.4) * 0.06,
-        7.1 + portraitPullback,
+        Math.sin(this.elapsed * 0.35) * 0.28 + (this.storeOpen && !isMobilePortrait ? 0.55 : 0),
+        storeCamY + Math.cos(this.elapsed * 0.4) * 0.06,
+        storeCamZ,
       );
-      this.camera.lookAt(0, 0.88, -1.6);
+      this.camera.lookAt(storeLookX, storeLookY, -1.6);
       this.playerShadow.visible = false;
       this.speedLines.visible = false;
       return;
@@ -1909,7 +2110,7 @@ export class RelicRushEngine {
     this.rig.root.rotation.y = THREE.MathUtils.damp(this.rig.root.rotation.y, 0, 14, dt);
     this.playerShadow.visible = !this.fallingInGap;
 
-    if (this.mode === 'paused') {
+    if (this.mode === 'paused' || this.mode === 'revive_prompt') {
       this.updateParticles(dt);
       return;
     }
@@ -2077,6 +2278,24 @@ export class RelicRushEngine {
       }
     } else {
       this.dustAccum = 0;
+    }
+
+    // Selected Relic Store running trail particles
+    if (this.isGrounded) {
+      const trail = TRAIL_MAP[this.activeLoadout.trailId];
+      this.trailAccum += dt;
+      if (this.trailAccum >= trail.emitInterval) {
+        this.trailAccum = 0;
+        const spreadX = (Math.random() - 0.5) * 0.55;
+        this.emitTrailParticle(
+          this.playerX + spreadX,
+          this.playerY + 0.16,
+          0.35,
+          Math.random() < 0.55 ? trail.particleHex : trail.secondaryHex,
+          trail.scale,
+          trail.riseSpeed,
+        );
+      }
     }
 
     // Dynamic articulated character kinematics (run / jump / slide / bank / cloth physics)
@@ -2396,9 +2615,31 @@ export class RelicRushEngine {
   private handleResize(): void {
     const width = Math.max(this.container.clientWidth, 1);
     const height = Math.max(this.container.clientHeight, 1);
-    this.camera.aspect = width / height;
+    const aspect = width / height;
+    this.camera.aspect = aspect;
+    if (this.mode === 'menu') {
+      const portraitPullback = aspect < 0.9 ? (0.9 - aspect) * 5.2 : 0;
+      const isMobilePortrait = aspect < 1.0;
+      const storeCamY = this.storeOpen && isMobilePortrait ? 1.52 : 1.88;
+      const storeCamZ = this.storeOpen
+        ? isMobilePortrait
+          ? 7.8 + portraitPullback
+          : 6.85
+        : 7.1 + portraitPullback;
+      const storeLookX = this.storeOpen && !isMobilePortrait ? 1.25 : 0;
+      const storeLookY = this.storeOpen && isMobilePortrait ? -0.35 : 0.88;
+      this.camera.position.set(
+        this.storeOpen && !isMobilePortrait ? 0.55 : 0,
+        storeCamY,
+        storeCamZ,
+      );
+      this.camera.lookAt(storeLookX, storeLookY, -1.6);
+    }
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height, false);
+    if (!this.isDisposed) {
+      this.renderer.render(this.scene, this.camera);
+    }
   }
 
   public dispose(): void {

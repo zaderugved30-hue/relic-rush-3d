@@ -1,3 +1,11 @@
+import {
+  CharacterLoadout,
+  ConsumableId,
+  GearId,
+  OutfitId,
+  TrailId,
+} from './storeCatalog';
+
 export type CharacterId = 'kael' | 'zara' | 'bram';
 
 export type PowerUpType = 'magnet' | 'shield' | 'dash' | 'double';
@@ -180,6 +188,13 @@ export interface GameSettings {
 export interface PlayerSaveData {
   highScore: number;
   totalRelics: number;
+  goldRelics: number;
   selectedCharacter: CharacterId;
   settings: GameSettings;
+  ownedOutfits: OutfitId[];
+  ownedGear: GearId[];
+  ownedTrails: TrailId[];
+  equippedLoadout: Record<CharacterId, CharacterLoadout>;
+  powerUpLevels: Record<PowerUpType, number>;
+  consumables: Record<ConsumableId, number>;
 }

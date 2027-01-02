@@ -5,6 +5,7 @@ import { CharacterId } from './types';
 import { loadStoredModel } from './modelStore';
 import { ProceduralTextureSet } from './textures';
 import { computeRunAnimTimeScale } from './physics';
+import { CharacterLoadout, GearId, OUTFIT_MAP, OutfitId } from './storeCatalog';
 
 export type AnimationPoseMode = 'menu' | 'run' | 'jump' | 'slide' | 'crash';
 export type GlbAnimSlot = 'idle' | 'run' | 'jump' | 'slide' | 'fall';
@@ -23,6 +24,26 @@ export interface ClothRibbon {
   phase: number;
 }
 
+export interface StyledMaterialEntry {
+  material: THREE.MeshStandardMaterial;
+  origColor: THREE.Color;
+  origRoughness: number;
+  origMetalness: number;
+  origEmissive: THREE.Color;
+  origEmissiveIntensity: number;
+  origBumpMap: THREE.Texture | null;
+  origBumpScale: number;
+  isAccentPart: boolean;
+}
+
+export interface StoreGearState {
+  ribbons: ClothRibbon[];
+  sunRelic: THREE.Object3D | null;
+  torchFlames: THREE.Mesh[];
+  geos: THREE.BufferGeometry[];
+  mats: THREE.Material[];
+}
+
 export interface CharacterRigHandle {
   charId: CharacterId;
   root: THREE.Group;
@@ -34,6 +55,14 @@ export interface CharacterRigHandle {
   activeSlot: GlbAnimSlot | null;
   spineBone: THREE.Object3D | null;
   spineBaseRot: THREE.Euler | null;
+  gearAnchor: THREE.Group | null;
+  baseGearGroup: THREE.Group | null;
+  storeGearSlot: THREE.Group | null;
+  styledMaterials: StyledMaterialEntry[];
+  storeGearState: StoreGearState;
+  currentOutfitId: OutfitId;
+  currentGearId: GearId;
+  pulseEmber: boolean;
   ribbons: ClothRibbon[];
   backRelicCore: THREE.Object3D | null;
   shieldDome: THREE.Mesh;
@@ -269,6 +298,93 @@ function attachSuperpowerAuras(
   return { shieldDome, magnetRing, doubleHalo, dashTrail };
 }
 
+function createEmptyStoreGearState(): StoreGearState {
+  return {
+    ribbons: [],
+    sunRelic: null,
+    torchFlames: [],
+    geos: [],
+    mats: [],
+  };
+}
+
+function disposeStoreGearState(state: StoreGearState): void {
+  state.geos.forEach((g) => g.dispose());
+  state.mats.forEach((m) => m.dispose());
+  state.geos = [];
+  state.mats = [];
+  state.ribbons = [];
+  state.sunRelic = null;
+  state.torchFlames = [];
+}
+
+let cachedOutfitBumps: { fabric: THREE.CanvasTexture; armor: THREE.CanvasTexture } | null = null;
+
+function getOutfitBumpTextures(): { fabric: THREE.CanvasTexture; armor: THREE.CanvasTexture } | null {
+  if (typeof document === 'undefined') return null;
+  if (cachedOutfitBumps) return cachedOutfitBumps;
+
+  // Procedural woven tactical fabric bump map
+  const fabCanvas = document.createElement('canvas');
+  fabCanvas.width = 128;
+  fabCanvas.height = 128;
+  const fctx = fabCanvas.getContext('2d');
+  if (fctx) {
+    fctx.fillStyle = '#808080';
+    fctx.fillRect(0, 0, 128, 128);
+    for (let y = 0; y < 128; y += 4) {
+      for (let x = 0; x < 128; x += 4) {
+        const alt = ((x / 4 + y / 4) % 2) === 0;
+        fctx.fillStyle = alt ? '#b4b4b4' : '#585858';
+        fctx.fillRect(x, y, 3, 2);
+        fctx.fillStyle = alt ? '#666666' : '#a8a8a8';
+        fctx.fillRect(x + 1, y + 2, 2, 2);
+      }
+    }
+  }
+  const fabric = new THREE.CanvasTexture(fabCanvas);
+  fabric.wrapS = THREE.RepeatWrapping;
+  fabric.wrapT = THREE.RepeatWrapping;
+  fabric.repeat.set(4, 4);
+
+  // Procedural forged hammered armor plate bump map
+  const armCanvas = document.createElement('canvas');
+  armCanvas.width = 128;
+  armCanvas.height = 128;
+  const actx = armCanvas.getContext('2d');
+  if (actx) {
+    actx.fillStyle = '#888888';
+    actx.fillRect(0, 0, 128, 128);
+    actx.strokeStyle = '#363636';
+    actx.lineWidth = 3;
+    for (let y = 0; y <= 128; y += 32) {
+      actx.beginPath();
+      actx.moveTo(0, y);
+      actx.lineTo(128, y);
+      actx.stroke();
+    }
+    for (let x = 0; x <= 128; x += 32) {
+      actx.beginPath();
+      actx.moveTo(x, 0);
+      actx.lineTo(x, 128);
+      actx.stroke();
+    }
+    for (let i = 0; i < 64; i++) {
+      const rx = ((i * 37) % 120) + 4;
+      const ry = ((i * 73) % 120) + 4;
+      actx.fillStyle = i % 2 === 0 ? '#a4a4a4' : '#6c6c6c';
+      actx.fillRect(rx, ry, 6, 4);
+    }
+  }
+  const armor = new THREE.CanvasTexture(armCanvas);
+  armor.wrapS = THREE.RepeatWrapping;
+  armor.wrapT = THREE.RepeatWrapping;
+  armor.repeat.set(3, 3);
+
+  cachedOutfitBumps = { fabric, armor };
+  return cachedOutfitBumps;
+}
+
 /**
  * Creates a clean empty rig handle (zero fallback dolls or cartoon shapes!).
  * Used briefly while async .glb loads or when offline load fails.
@@ -302,6 +418,14 @@ export function createEmptyCharacterRig(charId: CharacterId): CharacterRigHandle
     activeSlot: null,
     spineBone: null,
     spineBaseRot: null,
+    gearAnchor: null,
+    baseGearGroup: null,
+    storeGearSlot: null,
+    styledMaterials: [],
+    storeGearState: createEmptyStoreGearState(),
+    currentOutfitId: 'classic',
+    currentGearId: 'none',
+    pulseEmber: false,
     ribbons: [],
     backRelicCore: null,
     ...auras,
@@ -342,9 +466,13 @@ function findSpineBone(root: THREE.Object3D): THREE.Object3D | null {
     'mixamorigSpine2',
     'mixamorig:Spine2',
     'Spine2',
+    'UpperChest',
+    'upperchest',
     'mixamorigSpine1',
     'mixamorig:Spine1',
     'Spine1',
+    'Chest',
+    'chest',
     'mixamorigSpine',
     'mixamorig:Spine',
     'Spine',
@@ -375,8 +503,17 @@ function styleCharacterAndAttachGear(
   isSoftwareGl: boolean,
   trackGeo: <T extends THREE.BufferGeometry>(g: T) => T,
   trackMat: <T extends THREE.Material>(m: T) => T,
-): { spineBone: THREE.Object3D | null; ribbons: ClothRibbon[]; backRelicCore: THREE.Object3D | null } {
+): {
+  spineBone: THREE.Object3D | null;
+  gearAnchor: THREE.Group;
+  baseGearGroup: THREE.Group;
+  storeGearSlot: THREE.Group;
+  styledMaterials: StyledMaterialEntry[];
+  ribbons: ClothRibbon[];
+  backRelicCore: THREE.Object3D | null;
+} {
   const ribbons: ClothRibbon[] = [];
+  const styledMaterials: StyledMaterialEntry[] = [];
   let backRelicCore: THREE.Object3D | null = null;
 
   model.traverse((obj) => {
@@ -388,20 +525,18 @@ function styleCharacterAndAttachGear(
     if (rigKind === 'custom') return;
 
     const meshName = obj.name.toLowerCase();
-    // Clone material before tinting so Kael, Zara, and Bram keep independent PBR looks
+    // Clone material once on load so outfits & heroes swap live without touching skinning
     const origMat = obj.material;
     const mats = Array.isArray(origMat) ? origMat : [origMat];
     const clonedMats = mats.map((m) => {
       const cloned = trackMat(m.clone());
       if (cloned instanceof THREE.MeshStandardMaterial) {
+        const isAccentPart = meshName.includes('joint') || cloned.name.toLowerCase().includes('joint');
         if (charId === 'kael') {
-          // Warm khaki/tan weathered explorer outfit tint
           cloned.color.multiply(new THREE.Color(0xdab882));
           cloned.roughness = Math.min(1, Math.max(0.58, cloned.roughness + 0.14));
           cloned.metalness = 0.08;
         } else if (charId === 'zara') {
-          // Xbot.glb: Beta_Surface = sleek armor plates; Beta_Joints = glowing emerald accents!
-          const isAccentPart = meshName.includes('joint') || cloned.name.toLowerCase().includes('joint');
           if (isAccentPart) {
             cloned.color.set(0x10b981);
             cloned.emissive = new THREE.Color(0x10b981);
@@ -416,7 +551,6 @@ function styleCharacterAndAttachGear(
             cloned.metalness = 0.8;
           }
         } else {
-          // BRAM: Heavy dark bronze/iron armor tint
           cloned.color.multiply(new THREE.Color(0x9a6d3c));
           cloned.emissive = new THREE.Color(0x2d1806);
           cloned.emissiveIntensity = 0.2;
@@ -424,6 +558,18 @@ function styleCharacterAndAttachGear(
           cloned.metalness = 0.82;
         }
         cloned.needsUpdate = true;
+
+        styledMaterials.push({
+          material: cloned,
+          origColor: cloned.color.clone(),
+          origRoughness: cloned.roughness,
+          origMetalness: cloned.metalness,
+          origEmissive: cloned.emissive.clone(),
+          origEmissiveIntensity: cloned.emissiveIntensity,
+          origBumpMap: cloned.bumpMap,
+          origBumpScale: cloned.bumpScale,
+          isAccentPart,
+        });
       }
       return cloned;
     });
@@ -431,15 +577,25 @@ function styleCharacterAndAttachGear(
   });
 
   const spineBone = findSpineBone(model);
-  if (spineBone && rigKind !== 'custom') {
+  const gearAnchor = new THREE.Group();
+  const baseGearGroup = new THREE.Group();
+  const storeGearSlot = new THREE.Group();
+  gearAnchor.add(baseGearGroup);
+  gearAnchor.add(storeGearSlot);
+
+  if (spineBone) {
     const worldScale = new THREE.Vector3();
     spineBone.getWorldScale(worldScale);
     const inv = worldScale.x > 0.0001 ? 1 / worldScale.x : 1;
-
-    const gearAnchor = new THREE.Group();
     gearAnchor.scale.setScalar(inv);
     spineBone.add(gearAnchor);
+  } else {
+    // Fallback torso group when a rig has no spine/chest bone
+    gearAnchor.position.set(0, 1.24, 0);
+    model.add(gearAnchor);
+  }
 
+  if (rigKind !== 'custom') {
     // Soldier.glb local +Z faces forward, so back is -Z.
     // Xbot.glb local +Z also faces forward (rotated PI on modelHolder), so back is -Z!
     const backSign = -1;
@@ -484,20 +640,19 @@ function styleCharacterAndAttachGear(
       pouch.position.set(0.12, -0.14, backSign * 0.2);
       pouch.rotation.y = Math.PI - 0.18;
       pouch.castShadow = !isSoftwareGl;
-      gearAnchor.add(pouch);
+      baseGearGroup.add(pouch);
 
       const strapGeo = trackGeo(new THREE.TorusGeometry(0.19, 0.016, 6, 20));
       const strap = new THREE.Mesh(strapGeo, leatherMat);
       strap.position.set(0, 0.02, backSign * 0.02);
       strap.rotation.set(0.08, 0.06, 0.62);
       strap.scale.set(0.92, 1.12, 0.85);
-      gearAnchor.add(strap);
+      baseGearGroup.add(strap);
 
       const clasp = new THREE.Mesh(trackGeo(new THREE.OctahedronGeometry(0.028, 0)), brassMat);
       clasp.position.set(0.12, -0.11, backSign * 0.27);
-      gearAnchor.add(clasp);
+      baseGearGroup.add(clasp);
     } else if (charId === 'zara') {
-      // Glowing emerald tactical motion ribbons behind upper back
       const ribbonMat = trackMat(
         new THREE.MeshBasicMaterial({
           color: 0x10b981,
@@ -519,11 +674,10 @@ function styleCharacterAndAttachGear(
         ]);
         const ribbonGeo = trackGeo(new THREE.TubeGeometry(curve, 14, 0.014 - i * 0.002, 5, false));
         const ribbonMesh = new THREE.Mesh(ribbonGeo, ribbonMat);
-        gearAnchor.add(ribbonMesh);
+        baseGearGroup.add(ribbonMesh);
         ribbons.push({ mesh: ribbonMesh, baseRotX: 0, phase: i * 1.4 });
       }
     } else {
-      // BRAM: Glowing golden-amber (#F5B82E) emissive CHEST core + spinning bronze astrolabe BACK core!
       const bronzeMat = trackMat(
         new THREE.MeshStandardMaterial({
           color: 0xa67c3e,
@@ -545,7 +699,6 @@ function styleCharacterAndAttachGear(
         }),
       );
 
-      // Compact glowing golden-amber chest core framed by bronze ring on front (+Z)
       const chestCoreGroup = new THREE.Group();
       chestCoreGroup.position.set(0, 0.05, 0.22);
       const chestRing = new THREE.Mesh(
@@ -558,9 +711,8 @@ function styleCharacterAndAttachGear(
         amberCoreMat,
       );
       chestCoreGroup.add(chestGem);
-      gearAnchor.add(chestCoreGroup);
+      baseGearGroup.add(chestCoreGroup);
 
-      // Ornate spinning bronze astrolabe relic with golden-amber core on back (-Z)
       const relicGroup = new THREE.Group();
       relicGroup.position.set(0, 0.06, backSign * 0.27);
       const outerRing = new THREE.Mesh(
@@ -577,11 +729,349 @@ function styleCharacterAndAttachGear(
       const core = new THREE.Mesh(trackGeo(new THREE.OctahedronGeometry(0.082, 0)), amberCoreMat);
       relicGroup.add(core);
       backRelicCore = relicGroup;
-      gearAnchor.add(relicGroup);
+      baseGearGroup.add(relicGroup);
     }
   }
 
-  return { spineBone, ribbons, backRelicCore };
+  return { spineBone, gearAnchor, baseGearGroup, storeGearSlot, styledMaterials, ribbons, backRelicCore };
+}
+
+/**
+ * Applies a Relic Store outfit skin cleanly to cloned SkinnedMesh materials
+ * without breaking skeletal animation bindings or allocations.
+ */
+export function applyOutfitToRig(rig: CharacterRigHandle, outfitId: OutfitId): void {
+  rig.currentOutfitId = outfitId;
+  const def = OUTFIT_MAP[outfitId];
+  rig.pulseEmber = Boolean(def.pulseEmber);
+  if (!rig.isLoaded || rig.styledMaterials.length === 0) return;
+
+  const bumps = getOutfitBumpTextures();
+
+  for (const entry of rig.styledMaterials) {
+    const mat = entry.material;
+    if (outfitId === 'classic') {
+      mat.color.copy(entry.origColor);
+      mat.roughness = entry.origRoughness;
+      mat.metalness = entry.origMetalness;
+      mat.emissive.copy(entry.origEmissive);
+      mat.emissiveIntensity = entry.origEmissiveIntensity;
+      mat.bumpMap = entry.origBumpMap;
+      mat.bumpScale = entry.origBumpScale;
+    } else if (entry.isAccentPart) {
+      mat.color.setHex(def.accentHex);
+      mat.emissive.setHex(def.accentHex);
+      mat.emissiveIntensity = outfitId === 'molten_torch' ? 2.1 : outfitId === 'obsidian_shadow' ? 1.8 : 0.65;
+      mat.roughness = 0.25;
+      mat.metalness = 0.55;
+      mat.bumpMap = null;
+    } else {
+      mat.color.setHex(def.primaryHex);
+      mat.roughness = def.roughness;
+      mat.metalness = def.metalness;
+      mat.emissive.setHex(def.emissiveHex);
+      mat.emissiveIntensity = def.emissiveIntensity;
+      mat.bumpMap = bumps ? bumps[def.bumpKind] : entry.origBumpMap;
+      mat.bumpScale = def.bumpKind === 'armor' ? 0.032 : 0.018;
+    }
+    mat.needsUpdate = true;
+  }
+}
+
+/**
+ * Dynamically mounts a Relic Store 3D gear prop onto the rig's spine/chest bone
+ * (or fallback root torso group), swapping cleanly on live 3D try-on previews.
+ */
+export function applyGearToRig(
+  rig: CharacterRigHandle,
+  gearId: GearId,
+  textures: ProceduralTextureSet | null,
+  isSoftwareGl: boolean,
+): void {
+  rig.currentGearId = gearId;
+  if (!rig.storeGearSlot) return;
+
+  // Clear previous store gear children & GPU resources
+  while (rig.storeGearSlot.children.length > 0) {
+    rig.storeGearSlot.remove(rig.storeGearSlot.children[0]);
+  }
+  disposeStoreGearState(rig.storeGearState);
+
+  if (rig.baseGearGroup) {
+    rig.baseGearGroup.visible = gearId === 'none';
+  }
+  if (gearId === 'none') return;
+
+  const state = rig.storeGearState;
+  const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => {
+    state.geos.push(g);
+    return g;
+  };
+  const trackMat = <T extends THREE.Material>(m: T): T => {
+    state.mats.push(m);
+    return m;
+  };
+  const backSign = -1;
+  const slot = rig.storeGearSlot;
+
+  const makeBronzeMat = () =>
+    trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0xb6843c,
+        map: textures?.bronzeAlbedo ?? null,
+        bumpMap: textures?.bronzeBump ?? null,
+        bumpScale: 0.04,
+        metalness: 0.86,
+        roughness: 0.28,
+      }),
+    );
+
+  if (gearId === 'satchel_compass') {
+    const leatherMat = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x6f4022,
+        map: textures?.leatherAlbedo ?? null,
+        bumpMap: textures?.leatherBump ?? null,
+        bumpScale: 0.032,
+        roughness: 0.72,
+        metalness: 0.08,
+      }),
+    );
+    const goldMat = makeBronzeMat();
+    const glowDialMat = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0xffe49c,
+        emissive: new THREE.Color(0xd99b26),
+        emissiveIntensity: 0.75,
+        roughness: 0.25,
+        metalness: 0.4,
+      }),
+    );
+
+    const bagShape = new THREE.Shape();
+    bagShape.moveTo(-0.18, -0.14);
+    bagShape.quadraticCurveTo(0, -0.18, 0.18, -0.14);
+    bagShape.lineTo(0.19, 0.14);
+    bagShape.quadraticCurveTo(0, 0.18, -0.19, 0.14);
+    bagShape.closePath();
+
+    const bagGeo = trackGeo(
+      new THREE.ExtrudeGeometry(bagShape, {
+        depth: 0.12,
+        bevelEnabled: true,
+        bevelThickness: 0.026,
+        bevelSize: 0.02,
+        bevelSegments: 2,
+      }),
+    );
+    bagGeo.center();
+    const bag = new THREE.Mesh(bagGeo, leatherMat);
+    bag.position.set(0.08, -0.08, backSign * 0.24);
+    bag.rotation.y = Math.PI - 0.1;
+    bag.castShadow = !isSoftwareGl;
+    slot.add(bag);
+
+    const strap = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.21, 0.02, 7, 22)), leatherMat);
+    strap.position.set(0, 0.02, backSign * 0.02);
+    strap.rotation.set(0.1, 0.08, 0.58);
+    strap.scale.set(0.95, 1.18, 0.88);
+    slot.add(strap);
+
+    // Oversized antique brass compass hanging on the back satchel
+    const compassGroup = new THREE.Group();
+    compassGroup.position.set(-0.08, -0.02, backSign * 0.33);
+    const bezel = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.095, 0.018, 8, 22)), goldMat);
+    const dial = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.082, 0.082, 0.022, 18)), glowDialMat);
+    dial.rotation.x = Math.PI / 2;
+    const needle = new THREE.Mesh(trackGeo(new THREE.OctahedronGeometry(0.026, 0)), goldMat);
+    needle.scale.set(0.55, 2.2, 0.55);
+    needle.position.z = backSign * 0.018;
+    compassGroup.add(bezel, dial, needle);
+    slot.add(compassGroup);
+
+    // Small chest buckle compass glint visible from front
+    const frontPin = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.055, 0.012, 8, 18)), goldMat);
+    frontPin.position.set(-0.1, 0.06, 0.22);
+    const frontDial = new THREE.Mesh(trackGeo(new THREE.OctahedronGeometry(0.032, 0)), glowDialMat);
+    frontPin.add(frontDial);
+    slot.add(frontPin);
+  } else if (gearId === 'sun_relic') {
+    const goldMat = makeBronzeMat();
+    const sunCoreMat = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0xffd668,
+        emissive: new THREE.Color(0xf5b82e),
+        emissiveIntensity: 2.2,
+        roughness: 0.14,
+        metalness: 0.35,
+      }),
+    );
+
+    const haloGroup = new THREE.Group();
+    haloGroup.position.set(0, 0.14, backSign * 0.31);
+    const outer = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.27, 0.022, 8, 30)), goldMat);
+    const inner = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.17, 0.016, 8, 24)), goldMat);
+    inner.rotation.y = Math.PI * 0.35;
+    const core = new THREE.Mesh(trackGeo(new THREE.OctahedronGeometry(0.092, 0)), sunCoreMat);
+    haloGroup.add(outer, inner, core);
+
+    const rayGeo = trackGeo(new THREE.ConeGeometry(0.034, 0.16, 4));
+    for (let i = 0; i < 8; i++) {
+      const ang = (i / 8) * Math.PI * 2;
+      const ray = new THREE.Mesh(rayGeo, sunCoreMat);
+      ray.position.set(Math.cos(ang) * 0.33, Math.sin(ang) * 0.33, 0);
+      ray.rotation.z = ang - Math.PI / 2;
+      haloGroup.add(ray);
+    }
+    state.sunRelic = haloGroup;
+    slot.add(haloGroup);
+  } else if (gearId === 'spirit_scarf') {
+    const scarfMat = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x10b981,
+        emissive: new THREE.Color(0x059669),
+        emissiveIntensity: 1.05,
+        roughness: 0.45,
+        metalness: 0.1,
+        side: THREE.DoubleSide,
+      }),
+    );
+    const trimMat = trackMat(
+      new THREE.MeshBasicMaterial({
+        color: 0x6ffbbe,
+        transparent: true,
+        opacity: 0.78,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+
+    const collar = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.19, 0.042, 8, 24)), scarfMat);
+    collar.rotation.x = Math.PI / 2 - 0.18;
+    collar.position.set(0, 0.22, 0.01);
+    slot.add(collar);
+
+    const tailConfigs = [
+      { x: -0.09, len: 0.72, w: 0.028 },
+      { x: 0.0, len: 0.86, w: 0.034 },
+      { x: 0.1, len: 0.68, w: 0.026 },
+    ];
+    tailConfigs.forEach((tc, idx) => {
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(tc.x, 0.2, backSign * 0.14),
+        new THREE.Vector3(tc.x * 1.4, 0.0, backSign * 0.34),
+        new THREE.Vector3(tc.x * 0.9, -0.34 * tc.len, backSign * 0.54),
+        new THREE.Vector3(tc.x * 1.6, -0.68 * tc.len, backSign * 0.76),
+      ]);
+      const geo = trackGeo(new THREE.TubeGeometry(curve, 14, tc.w, 5, false));
+      const mesh = new THREE.Mesh(geo, idx === 1 ? trimMat : scarfMat);
+      slot.add(mesh);
+      state.ribbons.push({ mesh, baseRotX: 0, phase: idx * 1.15 });
+    });
+  } else if (gearId === 'guardian_pauldrons') {
+    const bronzeMat = makeBronzeMat();
+    const trimMat = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0xf5b82e,
+        emissive: new THREE.Color(0xb47908),
+        emissiveIntensity: 0.55,
+        metalness: 0.9,
+        roughness: 0.22,
+      }),
+    );
+
+    const plateGeo = trackGeo(new THREE.CylinderGeometry(0.16, 0.22, 0.16, 6, 1, false, 0, Math.PI));
+    const crestGeo = trackGeo(new THREE.TorusGeometry(0.18, 0.024, 6, 14, Math.PI));
+    const spikeGeo = trackGeo(new THREE.OctahedronGeometry(0.055, 0));
+
+    for (const side of [-1, 1]) {
+      const pGroup = new THREE.Group();
+      pGroup.position.set(side * 0.27, 0.2, 0.0);
+      pGroup.rotation.z = side * -0.45;
+      pGroup.rotation.y = side * (Math.PI * 0.5);
+
+      const plate = new THREE.Mesh(plateGeo, bronzeMat);
+      plate.castShadow = !isSoftwareGl;
+      pGroup.add(plate);
+
+      const trim = new THREE.Mesh(crestGeo, trimMat);
+      trim.position.y = 0.08;
+      trim.rotation.x = Math.PI / 2;
+      pGroup.add(trim);
+
+      const spike = new THREE.Mesh(spikeGeo, trimMat);
+      spike.position.set(0, 0.13, 0.1);
+      spike.scale.set(0.6, 1.5, 0.6);
+      pGroup.add(spike);
+
+      slot.add(pGroup);
+    }
+
+    // Center bronze gorget badge on front chest
+    const badge = new THREE.Mesh(trackGeo(new THREE.OctahedronGeometry(0.075, 0)), trimMat);
+    badge.position.set(0, 0.08, 0.23);
+    badge.scale.set(1.1, 1.3, 0.45);
+    slot.add(badge);
+  } else if (gearId === 'torch_pack') {
+    const ironMat = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x3b3530,
+        metalness: 0.78,
+        roughness: 0.42,
+      }),
+    );
+    const bronzeMat = makeBronzeMat();
+    const flameMat = trackMat(
+      new THREE.MeshBasicMaterial({
+        color: 0xff8a2b,
+        transparent: true,
+        opacity: 0.92,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    const coreFlameMat = trackMat(
+      new THREE.MeshBasicMaterial({
+        color: 0xffe480,
+        transparent: true,
+        opacity: 0.95,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+
+    const frame = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.18, 0.022, 6, 18)), ironMat);
+    frame.position.set(0, 0.06, backSign * 0.22);
+    slot.add(frame);
+
+    const shaftGeo = trackGeo(new THREE.CylinderGeometry(0.028, 0.022, 0.48, 8));
+    const bowlGeo = trackGeo(new THREE.CylinderGeometry(0.072, 0.036, 0.085, 8));
+    const outerFlameGeo = trackGeo(new THREE.ConeGeometry(0.072, 0.26, 7));
+    const innerFlameGeo = trackGeo(new THREE.ConeGeometry(0.04, 0.16, 6));
+
+    for (const side of [-1, 1]) {
+      const torch = new THREE.Group();
+      torch.position.set(side * 0.18, 0.16, backSign * 0.25);
+      torch.rotation.z = side * -0.22;
+      torch.rotation.x = -0.18;
+
+      const shaft = new THREE.Mesh(shaftGeo, ironMat);
+      shaft.position.y = 0.06;
+      const bowl = new THREE.Mesh(bowlGeo, bronzeMat);
+      bowl.position.y = 0.31;
+
+      const flameOuter = new THREE.Mesh(outerFlameGeo, flameMat);
+      flameOuter.position.y = 0.44;
+      const flameInner = new THREE.Mesh(innerFlameGeo, coreFlameMat);
+      flameInner.position.y = -0.04;
+      flameOuter.add(flameInner);
+
+      torch.add(shaft, bowl, flameOuter);
+      slot.add(torch);
+      state.torchFlames.push(flameOuter);
+    }
+  }
 }
 
 function buildRigFromGltf(
@@ -592,6 +1082,7 @@ function buildRigFromGltf(
   rigKind: RigStyleKind,
   textures: ProceduralTextureSet | null,
   isSoftwareGl: boolean,
+  initialLoadout?: CharacterLoadout,
 ): CharacterRigHandle {
   const root = new THREE.Group();
   const pivot = new THREE.Group();
@@ -630,14 +1121,19 @@ function buildRigFromGltf(
   clonedScene.position.set(-normCenter.x, -normBox.min.y, -normCenter.z);
   clonedScene.updateMatrixWorld(true);
 
-  // Soldier.glb faces -Z by default; Xbot.glb and external Mixamo/glTF models typically face +Z.
-  // Flip non-Soldier rigs by PI so all 3 heroes face forward down -Z during gameplay
-  // and toward the camera (+Z) when rotated PI on the Main Menu podium.
   if (rigKind !== 'soldier') {
     modelHolder.rotation.y = Math.PI;
   }
 
-  const { spineBone, ribbons, backRelicCore } = styleCharacterAndAttachGear(
+  const {
+    spineBone,
+    gearAnchor,
+    baseGearGroup,
+    storeGearSlot,
+    styledMaterials,
+    ribbons,
+    backRelicCore,
+  } = styleCharacterAndAttachGear(
     charId,
     clonedScene,
     rigKind,
@@ -650,7 +1146,6 @@ function buildRigFromGltf(
 
   pivot.add(modelHolder);
 
-  // Bind skeletal animations via THREE.AnimationMixer
   const mixer = animations.length > 0 ? new THREE.AnimationMixer(clonedScene) : null;
   const actions: Partial<Record<GlbAnimSlot, THREE.AnimationAction>> = {};
   if (mixer && animations.length > 0) {
@@ -681,8 +1176,9 @@ function buildRigFromGltf(
   }
 
   const auras = attachSuperpowerAuras(root, trackGeo, trackMat);
+  const storeGearState = createEmptyStoreGearState();
 
-  return {
+  const handle: CharacterRigHandle = {
     charId,
     root,
     pivot,
@@ -693,6 +1189,14 @@ function buildRigFromGltf(
     activeSlot: initialSlot,
     spineBone,
     spineBaseRot,
+    gearAnchor,
+    baseGearGroup,
+    storeGearSlot,
+    styledMaterials,
+    storeGearState,
+    currentOutfitId: 'classic',
+    currentGearId: 'none',
+    pulseEmber: false,
     ribbons,
     backRelicCore,
     ...auras,
@@ -701,10 +1205,18 @@ function buildRigFromGltf(
         mixer.stopAllAction();
         mixer.uncacheRoot(clonedScene);
       }
+      disposeStoreGearState(storeGearState);
       geos.forEach((g) => g.dispose());
       mats.forEach((m) => m.dispose());
     },
   };
+
+  if (initialLoadout) {
+    applyOutfitToRig(handle, initialLoadout.outfitId);
+    applyGearToRig(handle, initialLoadout.gearId, textures, isSoftwareGl);
+  }
+
+  return handle;
 }
 
 /**
@@ -712,15 +1224,15 @@ function buildRigFromGltf(
  *  1) Explicit ArrayBuffer (fresh upload)
  *  2) IndexedDB saved model for this character
  *  3) /models/<charId>.glb if hosted in public/models/
- *  4) Default realistic rigged Soldier.glb cloned via SkeletonUtils.clone()
+ *  4) Default realistic rigged Soldier.glb / Xbot.glb cloned via SkeletonUtils.clone()
  */
 export async function loadCharacterRig(
   charId: CharacterId,
   isSoftwareGl: boolean,
   textures: ProceduralTextureSet | null,
   override?: { fileName: string; buffer: ArrayBuffer },
+  initialLoadout?: CharacterLoadout,
 ): Promise<CharacterRigHandle> {
-  // 1) Fresh user-uploaded ArrayBuffer
   if (override) {
     const gltf = await sharedLoader.parseAsync(override.buffer.slice(0), '');
     return buildRigFromGltf(
@@ -731,10 +1243,10 @@ export async function loadCharacterRig(
       'custom',
       textures,
       isSoftwareGl,
+      initialLoadout,
     );
   }
 
-  // 2) IndexedDB persisted custom .glb
   const stored = await loadStoredModel(charId);
   if (stored) {
     try {
@@ -747,13 +1259,13 @@ export async function loadCharacterRig(
         'custom',
         textures,
         isSoftwareGl,
+        initialLoadout,
       );
     } catch {
       // Corrupt stored file; continue down load priority
     }
   }
 
-  // 3) Local /models/<charId>.glb (HEAD check avoids Vite SPA index.html parse error!)
   const localUrl = `/models/${charId}.glb`;
   try {
     const head = await fetch(localUrl, { method: 'HEAD' });
@@ -768,13 +1280,13 @@ export async function loadCharacterRig(
         'custom',
         textures,
         isSoftwareGl,
+        initialLoadout,
       );
     }
   } catch {
     // Not hosted locally; continue to default realistic humanoid
   }
 
-  // 4) Default real rigged .glb models cloned independently via SkeletonUtils.clone()
   if (charId === 'zara') {
     const xbotGltf = await loadDefaultXbotGltf();
     const clonedScene = SkeletonUtils.clone(xbotGltf.scene);
@@ -786,6 +1298,7 @@ export async function loadCharacterRig(
       'xbot',
       textures,
       isSoftwareGl,
+      initialLoadout,
     );
   }
 
@@ -799,6 +1312,7 @@ export async function loadCharacterRig(
     'soldier',
     textures,
     isSoftwareGl,
+    initialLoadout,
   );
 }
 
@@ -905,17 +1419,42 @@ export function applyCharacterAnimation(
     rig.spineBone.rotation.z = rig.spineBaseRot.z + physics.spineRollOffset;
   }
 
-  // Animate Zara's flowing emerald motion ribbons
-  for (const r of rig.ribbons) {
-    const waveSpeed = input.mode === 'menu' ? 2.4 : 9.0 * input.speedMult;
-    const waveAmp = input.mode === 'menu' ? 0.08 : 0.22;
-    r.mesh.rotation.x = r.baseRotX + Math.sin(input.elapsed * waveSpeed + r.phase) * waveAmp;
-    r.mesh.rotation.y = Math.cos(input.elapsed * waveSpeed * 0.7 + r.phase) * waveAmp * 0.65;
+  // Animate base gear ribbons (Zara default)
+  if (!rig.baseGearGroup || rig.baseGearGroup.visible) {
+    for (const r of rig.ribbons) {
+      const waveSpeed = input.mode === 'menu' ? 2.4 : 9.0 * input.speedMult;
+      const waveAmp = input.mode === 'menu' ? 0.08 : 0.22;
+      r.mesh.rotation.x = r.baseRotX + Math.sin(input.elapsed * waveSpeed + r.phase) * waveAmp;
+      r.mesh.rotation.y = Math.cos(input.elapsed * waveSpeed * 0.7 + r.phase) * waveAmp * 0.65;
+    }
+
+    if (rig.backRelicCore) {
+      rig.backRelicCore.rotation.z += dt * (input.mode === 'menu' ? 0.7 : 2.1);
+    }
   }
 
-  // Rotate Bram's glowing amber astrolabe relic smoothly on his back
-  if (rig.backRelicCore) {
-    rig.backRelicCore.rotation.z += dt * (input.mode === 'menu' ? 0.7 : 2.1);
+  // Animate store gear props (Spirit Scarf, Sun Relic, Ancient Torch Pack)
+  for (const r of rig.storeGearState.ribbons) {
+    const waveSpeed = input.mode === 'menu' ? 2.8 : 9.5 * input.speedMult;
+    const waveAmp = input.mode === 'menu' ? 0.1 : 0.25;
+    r.mesh.rotation.x = r.baseRotX + Math.sin(input.elapsed * waveSpeed + r.phase) * waveAmp;
+    r.mesh.rotation.y = Math.cos(input.elapsed * waveSpeed * 0.65 + r.phase) * waveAmp * 0.72;
+  }
+  if (rig.storeGearState.sunRelic) {
+    rig.storeGearState.sunRelic.rotation.z += dt * (input.mode === 'menu' ? 0.9 : 2.6);
+  }
+  for (let i = 0; i < rig.storeGearState.torchFlames.length; i++) {
+    const fl = rig.storeGearState.torchFlames[i];
+    const flick = 0.85 + Math.sin(input.elapsed * 18 + i * 2.1) * 0.2;
+    fl.scale.set(0.95 + Math.cos(input.elapsed * 14 + i) * 0.1, flick, 0.95);
+  }
+
+  // Pulse amber embers on Molten Torchbearer outfit
+  if (rig.pulseEmber) {
+    const pulse = 0.42 + (Math.sin(input.elapsed * 4.2) * 0.5 + 0.5) * 0.58;
+    for (const entry of rig.styledMaterials) {
+      entry.material.emissiveIntensity = entry.isAccentPart ? 1.5 + pulse * 1.1 : pulse;
+    }
   }
 }
 

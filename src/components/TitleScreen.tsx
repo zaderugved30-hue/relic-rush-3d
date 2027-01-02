@@ -5,6 +5,7 @@ import {
   Keyboard,
   Play,
   Settings,
+  ShoppingBag,
   Smartphone,
   Trophy,
   Volume2,
@@ -22,9 +23,11 @@ interface TitleScreenProps {
   selectedCharacter: CharacterId;
   soundEnabled: boolean;
   modelStatus?: ModelLoadStatus;
+  storeOpen?: boolean;
   onSelectCharacter: (id: CharacterId) => void;
   onToggleSound: () => void;
   onOpenModal: (key: Exclude<MenuModalKey, null>) => void;
+  onOpenStore: () => void;
   onPlay: () => void;
 }
 
@@ -51,9 +54,11 @@ export function TitleScreen({
   selectedCharacter,
   soundEnabled,
   modelStatus = 'ready',
+  storeOpen = false,
   onSelectCharacter,
   onToggleSound,
   onOpenModal,
+  onOpenStore,
   onPlay,
 }: TitleScreenProps) {
   const activeIndex = Math.max(
@@ -74,8 +79,16 @@ export function TitleScreen({
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-52 sm:h-64 bg-gradient-to-t from-surface/94 via-surface/65 to-transparent" />
 
       {/* TOP SECTION (shrink-0): Compact Top Bar + Title */}
-      <div className="relative z-20 shrink-0 w-full max-w-6xl mx-auto flex flex-col items-center gap-1 sm:gap-2">
-        <header className="w-full flex items-center justify-between gap-2 sm:gap-3 px-1 sm:px-3 pointer-events-auto">
+      <div
+        className={`relative z-20 shrink-0 w-full max-w-6xl mx-auto flex flex-col items-center gap-1 sm:gap-2 transition-all duration-200 ${
+          storeOpen ? 'lg:pr-[416px]' : ''
+        }`}
+      >
+        <header
+          className={`w-full flex items-center justify-between gap-2 sm:gap-3 px-1 sm:px-3 pointer-events-auto transition-opacity duration-200 ${
+            storeOpen ? 'lg:opacity-0 lg:pointer-events-none' : ''
+          }`}
+        >
           <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
             {/* High Score Badge */}
             <div
@@ -110,17 +123,31 @@ export function TitleScreen({
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onOpenStore}
+              aria-label="Relic Store"
+              title="Relic Store"
+              className="inline-flex items-center justify-center gap-1 h-9 sm:h-10 px-2.5 sm:px-3.5 rounded-full text-primary border border-primary/70 hover:bg-primary hover:text-on-primary active:scale-95 transition-colors duration-150 cursor-pointer shadow-lg shadow-primary/15 whitespace-nowrap"
+              style={{ backgroundColor: 'rgba(22, 36, 30, 0.92)' }}
+            >
+              <ShoppingBag className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
+              <span className="font-label font-bold text-[10px] sm:text-xs tracking-wider">
+                STORE
+              </span>
+            </button>
+
             <button
               type="button"
               onClick={() => onOpenModal('controls')}
               aria-label="Controls"
               title="Controls"
-              className="inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:h-10 sm:px-3.5 rounded-full text-on-surface border border-outline-variant hover:border-secondary hover:text-secondary active:scale-95 transition-transform duration-100 ease-out cursor-pointer shadow-lg"
+              className="inline-flex items-center justify-center gap-1.5 w-8 h-9 sm:w-auto sm:h-10 sm:px-3.5 rounded-full text-on-surface border border-outline-variant hover:border-secondary hover:text-secondary active:scale-95 transition-transform duration-100 ease-out cursor-pointer shadow-lg"
               style={{ backgroundColor: 'rgba(22, 36, 30, 0.88)' }}
             >
               <Keyboard className="w-4 h-4 text-secondary hidden sm:inline" aria-hidden="true" />
-              <Smartphone className="w-4 h-4 text-secondary sm:hidden" aria-hidden="true" />
+              <Smartphone className="w-3.5 h-3.5 text-secondary sm:hidden" aria-hidden="true" />
               <span className="hidden md:inline font-label font-semibold text-xs tracking-wider">
                 CONTROLS
               </span>
@@ -131,10 +158,10 @@ export function TitleScreen({
               onClick={() => onOpenModal('powerups')}
               aria-label="Power-Ups"
               title="Power-Ups"
-              className="inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:h-10 sm:px-3.5 rounded-full text-on-surface border border-outline-variant hover:border-primary hover:text-primary active:scale-95 transition-transform duration-100 ease-out cursor-pointer shadow-lg"
+              className="inline-flex items-center justify-center gap-1.5 w-8 h-9 sm:w-auto sm:h-10 sm:px-3.5 rounded-full text-on-surface border border-outline-variant hover:border-primary hover:text-primary active:scale-95 transition-transform duration-100 ease-out cursor-pointer shadow-lg"
               style={{ backgroundColor: 'rgba(22, 36, 30, 0.88)' }}
             >
-              <Zap className="w-4 h-4 text-primary fill-current" aria-hidden="true" />
+              <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary fill-current" aria-hidden="true" />
               <span className="hidden md:inline font-label font-semibold text-xs tracking-wider">
                 POWER-UPS
               </span>
@@ -145,13 +172,13 @@ export function TitleScreen({
               onClick={onToggleSound}
               aria-label={soundEnabled ? 'Mute sound' : 'Unmute sound'}
               aria-pressed={soundEnabled}
-              className="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full text-on-surface border border-outline-variant hover:border-primary hover:text-primary active:scale-95 transition-transform duration-100 ease-out cursor-pointer shadow-lg"
+              className="inline-flex items-center justify-center w-8 h-9 sm:w-10 sm:h-10 rounded-full text-on-surface border border-outline-variant hover:border-primary hover:text-primary active:scale-95 transition-transform duration-100 ease-out cursor-pointer shadow-lg"
               style={{ backgroundColor: 'rgba(22, 36, 30, 0.88)' }}
             >
               {soundEnabled ? (
-                <Volume2 className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
+                <Volume2 className="w-3.5 h-3.5 sm:w-5 sm:h-5" aria-hidden="true" />
               ) : (
-                <VolumeX className="w-4 h-4 sm:w-5 sm:h-5 text-on-surface-variant" aria-hidden="true" />
+                <VolumeX className="w-3.5 h-3.5 sm:w-5 sm:h-5 text-on-surface-variant" aria-hidden="true" />
               )}
             </button>
 
@@ -159,10 +186,10 @@ export function TitleScreen({
               type="button"
               onClick={() => onOpenModal('settings')}
               aria-label="Settings"
-              className="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full text-on-surface border border-outline-variant hover:border-primary hover:text-primary active:scale-95 transition-transform duration-100 ease-out cursor-pointer shadow-lg"
+              className="inline-flex items-center justify-center w-8 h-9 sm:w-10 sm:h-10 rounded-full text-on-surface border border-outline-variant hover:border-primary hover:text-primary active:scale-95 transition-transform duration-100 ease-out cursor-pointer shadow-lg"
               style={{ backgroundColor: 'rgba(22, 36, 30, 0.88)' }}
             >
-              <Settings className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
+              <Settings className="w-3.5 h-3.5 sm:w-5 sm:h-5" aria-hidden="true" />
             </button>
           </div>
         </header>
@@ -173,8 +200,12 @@ export function TitleScreen({
         </h1>
       </div>
 
-      {/* MAIN BODY (flex-1 min-h-0): Portrait stacks podium above dock; short landscape places dock on the right */}
-      <main className="menu-body relative z-10 flex-1 min-h-0 w-full max-w-5xl mx-auto px-1 sm:px-4 pt-1 sm:pt-2 sm:gap-3">
+      {/* MAIN BODY (flex-1 min-h-0): Hidden softly when Relic Store is open so 3D try-on podium stays unobstructed */}
+      <main
+        className={`menu-body relative z-10 flex-1 min-h-0 w-full max-w-5xl mx-auto px-1 sm:px-4 pt-1 sm:pt-2 sm:gap-3 transition-opacity duration-200 ${
+          storeOpen ? 'opacity-0 pointer-events-none' : 'opacity-100'
+        }`}
+      >
         {/* Live 3D Character Podium Showcase (shrinks cleanly on shorter screens) */}
         <section
           aria-label="Character Showcase"
